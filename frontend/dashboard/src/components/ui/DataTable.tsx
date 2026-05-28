@@ -13,7 +13,7 @@ export function DataTable<T extends Record<string, unknown>>({
     return <p className="py-8 text-center text-sm text-ink/55">{emptyMessage}</p>;
   }
   return (
-    <div className="overflow-x-auto rounded-md border border-line">
+    <div className="table-scroll rounded-md border border-line">
       <table className="min-w-full text-left text-sm">
         <thead className="border-b border-line bg-paper text-ink/65">
           <tr>

@@ -17,10 +17,12 @@ import {
   ChevronDown,
   CreditCard,
   Fingerprint,
+  Menu,
   MessageSquare,
   Shield,
   Sparkles,
   Star,
+  X,
 } from 'lucide-react';
 import {
   fadeUpView,
@@ -501,6 +503,7 @@ export function LandingPage() {
   const [billingAnnual, setBillingAnnual] = useState(false);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [salesOpen, setSalesOpen] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const openSales = useCallback(() => setSalesOpen(true), []);
 
   const { scrollY } = useScroll();
@@ -556,7 +559,7 @@ export function LandingPage() {
 
       {/* Nav — transparent over hero, glass on scroll */}
       <motion.header
-        className="fixed inset-x-0 top-0 z-50 border-b"
+        className="safe-top fixed inset-x-0 top-0 z-50 border-b"
         initial={{ y: -100, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.6, ease: landingEase }}
@@ -585,7 +588,7 @@ export function LandingPage() {
           </Link>
 
           <nav
-            className="landing-nav-scroll min-w-0 flex-1 overflow-x-auto overflow-y-hidden overscroll-x-contain"
+            className="landing-nav-scroll hidden min-w-0 flex-1 overflow-x-auto overflow-y-hidden overscroll-x-contain md:block"
             aria-label="Page sections"
           >
             <div className="flex min-h-[2.75rem] items-center justify-start px-0.5 md:justify-center">
@@ -629,8 +632,52 @@ export function LandingPage() {
                 Get started
               </Link>
             </motion.div>
+            <button
+              type="button"
+              className="touch-btn rounded-xl border border-stone-200/80 bg-white/70 p-2.5 text-stone-700 md:hidden"
+              aria-label={mobileNavOpen ? 'Close menu' : 'Open menu'}
+              aria-expanded={mobileNavOpen}
+              onClick={() => setMobileNavOpen((open) => !open)}
+            >
+              {mobileNavOpen ? <X size={20} /> : <Menu size={20} />}
+            </button>
           </div>
         </div>
+
+        <AnimatePresence>
+          {mobileNavOpen && (
+            <motion.div
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: 'auto', opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: 0.25, ease: landingEase }}
+              className="overflow-hidden border-t border-stone-200/60 bg-white/95 backdrop-blur-xl md:hidden"
+            >
+              <div className="space-y-1 px-4 py-3">
+                {navLinks.map((l) => (
+                  <button
+                    key={l.href}
+                    type="button"
+                    onClick={() => {
+                      scrollTo(l.href);
+                      setMobileNavOpen(false);
+                    }}
+                    className="touch-btn flex w-full items-center rounded-xl px-4 py-3 text-left text-sm font-semibold text-stone-700 hover:bg-violet-50"
+                  >
+                    {l.label}
+                  </button>
+                ))}
+                <Link
+                  to="/login"
+                  onClick={() => setMobileNavOpen(false)}
+                  className="touch-btn flex w-full items-center rounded-xl px-4 py-3 text-sm font-semibold text-stone-700 hover:bg-violet-50"
+                >
+                  Sign in
+                </Link>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </motion.header>
 
       {/* Hero */}

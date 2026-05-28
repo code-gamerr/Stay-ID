@@ -1,38 +1,27 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Bell, Home, Menu, X, Sparkles } from 'lucide-react';
-import { NavLink, useLocation } from 'react-router-dom';
+import { Bell, Home, LogOut, Menu, X, Sparkles } from 'lucide-react';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { fetchAuthMe, fetchProperties } from '../../api/queries';
+import { logoutSession } from '../../lib/logout';
+import { ownerPageTitle } from '../../lib/page-title';
 import { useSessionStore } from '../../store/session';
 import { cn } from '../../lib/cn';
 import { ownerNavSections } from '../../features/owner/config/navigation';
+import { OwnerMobileNav } from './OwnerMobileNav';
 import { AnimatedOutlet } from '../motion/AnimatedOutlet';
 import { ease, slideSidebar } from '../motion/motion';
 
-function Breadcrumbs() {
+function PageTitle() {
   const { pathname } = useLocation();
-  const crumbs: string[] = [];
-  if (pathname.includes('/tenants/register')) crumbs.push('Tenants', 'Register');
-  else if (pathname.includes('/tenants/')) crumbs.push('Tenants', 'Profile');
-  else if (pathname.includes('/checkout')) crumbs.push('Tenants', 'Check-out');
-  else if (pathname === '/owner') crumbs.push('Dashboard');
-  else crumbs.push('Dashboard');
+  const title = ownerPageTitle(pathname);
 
   return (
-    <nav className="text-sm text-ink-muted">
-      {crumbs.map((c, i) => (
-        <motion.span
-          key={`${c}-${i}`}
-          initial={{ opacity: 0, x: -4 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ delay: i * 0.05 }}
-        >
-          {i > 0 && <span className="mx-1.5 text-ink-faint">›</span>}
-          <span className={i === crumbs.length - 1 ? 'font-semibold text-ink' : ''}>{c}</span>
-        </motion.span>
-      ))}
-    </nav>
+    <div className="min-w-0">
+      <p className="truncate font-display text-sm font-bold text-ink sm:text-base">{title}</p>
+      <p className="truncate text-xs text-ink-muted lg:hidden">StayID Owner</p>
+    </div>
   );
 }
 
@@ -99,6 +88,32 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
         </motion.div>
       ))}
     </nav>
+  );
+}
+
+function OwnerLogoutButton({ onDone, className }: { onDone?: () => void; className?: string }) {
+  const navigate = useNavigate();
+  const [loading, setLoading] = useState(false);
+
+  return (
+    <button
+      type="button"
+      disabled={loading}
+      onClick={() => {
+        setLoading(true);
+        void logoutSession().then(() => {
+          onDone?.();
+          navigate('/login?logout=1', { replace: true });
+        });
+      }}
+      className={cn(
+        'flex w-full items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-sm font-semibold text-slate-300 hover:bg-white/10 hover:text-white',
+        className,
+      )}
+    >
+      <LogOut size={16} />
+      {loading ? 'Signing out…' : 'Log out'}
+    </button>
   );
 }
 
@@ -177,50 +192,55 @@ export function OwnerShellLayout() {
                 </button>
               </div>
               <SidebarNav onNavigate={() => setMobileOpen(false)} />
+              <div className="shrink-0 border-t border-white/10 p-4">
+                <OwnerLogoutButton onDone={() => setMobileOpen(false)} />
+              </div>
             </motion.aside>
           </>
         )}
       </AnimatePresence>
 
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-        <header className="shrink-0 z-30 glass border-b border-line/60 px-4 py-3 lg:px-8">
-          <div className="flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
+        <header className="safe-top shrink-0 z-30 glass border-b border-line/60 px-4 py-3 lg:px-8">
+          <div className="flex items-center justify-between gap-2 sm:gap-4">
+            <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
               <button
                 type="button"
-                className="rounded-xl border border-line p-2.5 lg:hidden"
+                className="touch-btn shrink-0 rounded-xl border border-line p-2.5 lg:hidden"
                 onClick={() => setMobileOpen(true)}
                 aria-label="Open menu"
               >
                 <Menu size={20} />
               </button>
-              <Breadcrumbs />
+              <PageTitle />
             </div>
-            <div className="flex items-center gap-3 sm:gap-5">
+            <div className="flex shrink-0 items-center gap-2 sm:gap-3">
               <motion.button
                 type="button"
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
-                className="relative rounded-xl border border-line bg-white p-2.5 shadow-sm"
+                className="touch-btn relative rounded-xl border border-line bg-white p-2.5 shadow-sm"
                 aria-label="Notifications"
               >
                 <Bell size={18} className="text-ink-muted" />
               </motion.button>
-              <div className="hidden text-right sm:block">
-                <p className="text-sm font-semibold text-ink">{propertyLabel}</p>
-                <p className="text-xs text-ink-muted">{email ?? me.data?.email ?? 'Signed in'}</p>
+              <div className="hidden max-w-[140px] text-right md:block">
+                <p className="truncate text-sm font-semibold text-ink">{propertyLabel}</p>
+                <p className="truncate text-xs text-ink-muted">{email ?? me.data?.email ?? 'Signed in'}</p>
               </div>
               <motion.div
                 whileHover={{ scale: 1.05 }}
-                className="h-10 w-10 rounded-full bg-gradient-to-br from-brand to-teal-400 ring-2 ring-white shadow-md"
+                className="hidden h-10 w-10 shrink-0 rounded-full bg-gradient-to-br from-brand to-teal-400 ring-2 ring-white shadow-md sm:block"
               />
             </div>
           </div>
         </header>
 
-        <main className="flex-1 overflow-y-auto p-4 lg:p-8">
+        <main className="dashboard-main-pad flex-1 overflow-y-auto overflow-x-hidden">
           <AnimatedOutlet />
         </main>
+
+        <OwnerMobileNav onOpenMenu={() => setMobileOpen(true)} />
       </div>
     </div>
   );

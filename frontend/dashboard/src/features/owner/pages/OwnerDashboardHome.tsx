@@ -34,7 +34,7 @@ export function OwnerDashboardHome() {
   const offset = circumference - (circumference * data.occupancyRate) / 100;
 
   return (
-    <div className="mx-auto max-w-6xl">
+    <div className="mx-auto w-full max-w-6xl min-w-0">
       <PageHeader
         title="Dashboard"
         description="Live metrics from your properties and stays."
@@ -134,7 +134,7 @@ export function OwnerDashboardHome() {
             {data.recentPayments.length === 0 ? (
               <EmptyState title="No payments" description="Payment records will appear here once logged in the system." />
             ) : (
-              <div className="overflow-x-auto rounded-xl border border-line/60">
+              <div className="table-scroll rounded-xl border border-line/60">
                 <table className="w-full text-left text-sm">
                   <thead>
                     <tr className="border-b border-line bg-paper/80 text-[10px] font-bold uppercase tracking-wider text-ink-muted">

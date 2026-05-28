@@ -46,9 +46,12 @@ export class DashboardService {
     });
 
     const distinctTenantIds = new Set(activeStays.map((s) => s.userId));
-    const allTenantStays = await this.prisma.stay.groupBy({
+    const currentTenantStays = await this.prisma.stay.groupBy({
       by: ['userId'],
-      where: { propertyId: { in: propertyIds } },
+      where: {
+        propertyId: { in: propertyIds },
+        status: { in: ['RESERVED', 'ACTIVE', 'CHECKOUT_PENDING'] },
+      },
     });
 
     const pendingCheckins = await this.prisma.stay.count({
@@ -123,7 +126,7 @@ export class DashboardService {
     }
 
     return {
-      totalTenants: allTenantStays.length,
+      totalTenants: currentTenantStays.length,
       activeTenants: distinctTenantIds.size,
       vacantRooms: Math.max(0, totalCapacity - activeOccupants),
       pendingCheckins,

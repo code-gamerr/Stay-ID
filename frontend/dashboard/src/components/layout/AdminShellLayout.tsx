@@ -10,9 +10,12 @@ import {
   Menu,
   X,
   Shield,
+  LogOut,
 } from 'lucide-react';
-import { NavLink } from 'react-router-dom';
+import { NavLink, useNavigate } from 'react-router-dom';
 import { cn } from '../../lib/cn';
+import { logoutSession } from '../../lib/logout';
+import { useSessionStore } from '../../store/session';
 import { AnimatedOutlet } from '../motion/AnimatedOutlet';
 import { ease, slideSidebar } from '../motion/motion';
 
@@ -35,8 +38,36 @@ function getIcon(label: string) {
   return key ? iconMap[key] : FileText;
 }
 
+function LogoutButton({ className, onDone }: { className?: string; onDone?: () => void }) {
+  const navigate = useNavigate();
+  const [loading, setLoading] = useState(false);
+
+  async function handleLogout() {
+    setLoading(true);
+    await logoutSession();
+    onDone?.();
+    navigate('/console/access?logout=1', { replace: true });
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={() => void handleLogout()}
+      disabled={loading}
+      className={cn(
+        'flex w-full items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-sm font-semibold text-slate-200 transition hover:bg-white/10 hover:text-white disabled:opacity-60',
+        className,
+      )}
+    >
+      <LogOut size={16} />
+      {loading ? 'Signing out…' : 'Log out'}
+    </button>
+  );
+}
+
 export function AdminShellLayout({ nav }: { nav: NavItem[] }) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const email = useSessionStore((s) => s.email);
 
   const sidebar = (onNavigate?: () => void) => (
     <nav className="sidebar-scroll flex-1 overflow-y-auto px-3 py-4">
@@ -100,6 +131,9 @@ export function AdminShellLayout({ nav }: { nav: NavItem[] }) {
           </div>
         </div>
         {sidebar()}
+        <div className="shrink-0 border-t border-white/10 p-4">
+          <LogoutButton />
+        </div>
       </motion.aside>
 
       <AnimatePresence>
@@ -126,28 +160,42 @@ export function AdminShellLayout({ nav }: { nav: NavItem[] }) {
                 </button>
               </div>
               {sidebar(() => setMobileOpen(false))}
+              <div className="shrink-0 border-t border-white/10 p-4">
+                <LogoutButton onDone={() => setMobileOpen(false)} />
+              </div>
             </motion.aside>
           </>
         )}
       </AnimatePresence>
 
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-        <header className="shrink-0 z-30 glass border-b border-line/60 px-4 py-3 lg:px-8">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
+        <header className="safe-top shrink-0 z-30 glass border-b border-line/60 px-4 py-3 lg:px-8">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex min-w-0 flex-1 items-center gap-2">
               <button
                 type="button"
-                className="rounded-xl border border-line p-2.5 lg:hidden"
+                className="touch-btn shrink-0 rounded-xl border border-line p-2.5 lg:hidden"
                 onClick={() => setMobileOpen(true)}
+                aria-label="Open menu"
               >
                 <Menu size={20} />
               </button>
-              <p className="font-display text-sm font-bold text-ink">Platform administration</p>
+              <p className="truncate font-display text-sm font-bold text-ink sm:text-base">
+                <span className="sm:hidden">Admin</span>
+                <span className="hidden sm:inline">Platform administration</span>
+              </p>
             </div>
-            <div className="h-9 w-9 rounded-full bg-gradient-to-br from-admin to-violet-500 ring-2 ring-white shadow-md" />
+            <div className="flex shrink-0 items-center gap-2">
+              {email && (
+                <p className="hidden max-w-[120px] truncate text-xs text-ink-muted md:block" title={email}>
+                  {email}
+                </p>
+              )}
+              <LogoutButton className="touch-btn w-auto border-line bg-white px-3 py-2 text-ink hover:bg-paper sm:px-4" />
+            </div>
           </div>
         </header>
-        <main className="flex-1 overflow-y-auto p-4 lg:p-8">
+        <main className="flex-1 overflow-y-auto overflow-x-hidden p-4 lg:p-8">
           <AnimatedOutlet />
         </main>
       </div>
