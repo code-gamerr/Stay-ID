@@ -1,0 +1,25 @@
+{
+  "name": "stayid-platform",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "stayid-backend",
+    "frontend/dashboard"
+  ],
+  "scripts": {
+    "dev": "concurrently -n api,web -c blue,green \"npm run dev:api\" \"npm run dev:dashboard\"",
+    "dev:api": "npm --workspace @stayid/backend run start:dev",
+    "env:setup": "node scripts/ensure-root-env.mjs",
+    "setup": "node scripts/setup-backend.mjs",
+    "db:init": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/init-postgres.ps1",
+    "db:init:trust": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/init-postgres.ps1 -TrustBootstrap",
+    "dev:dashboard": "npm --workspace frontend/dashboard run dev",
+    "build": "npm --workspaces run build",
+    "lint": "npm --workspaces run lint",
+    "test": "npm --workspace @stayid/backend run test"
+  },
+  "devDependencies": {
+    "concurrently": "^9.0.1"
+  }
+}
+

@@ -1,0 +1,44 @@
+stayid-backend/
+├── prisma/
+│   ├── schema.prisma          # auth, identity, property, stay, billing, operations,
+│   │                          # automation, communication, threat, audit
+│   └── seed.ts
+├── src/
+│   ├── main.ts
+│   ├── app.module.ts
+│   ├── api-gateway/
+│   ├── config/
+│   ├── database/
+│   ├── queue/                 # RabbitMQ publish (workers planned)
+│   ├── monitoring/            # Prometheus (instrumentation planned)
+│   ├── shared/
+│   └── modules/
+│       ├── auth/
+│       ├── identity/
+│       ├── property/          # properties, rooms, amenities, owner profile
+│       ├── stay/              # check-in/out, stays, payments (v1 ledger)
+│       ├── dashboard/
+│       ├── threat/
+│       ├── admin/             # owner provisioning + DB browser
+│       ├── notifications/     # stubs — wire in Phase 4
+│       └── documents/         # stubs
+│       # Planned modules (Phase 2–4):
+│       # billing/, operations/, automation/, communication/
+├── package.json
+└── README.md
+
+See docs/PRODUCT_ARCHITECTURE.md for full module roadmap.
+
+Owner API highlights (live):
+- GET/POST/PATCH /properties, rooms, amenities
+- POST /identity/tenants, PATCH /identity/tenants/:userId
+- POST /stays/checkin, checkout request/complete
+- GET/POST/PATCH /payments
+- GET /dashboard/owner, GET /dashboard/owner/reports
+- GET/PATCH /owners/me/profile, PATCH /owners/me/settings
+
+Planned API namespaces:
+- /billing/*       invoices, receipts, refunds, tokens
+- /operations/*    complaints, maintenance
+- /automation/*    rules, templates, scheduled notifications
+- /communication/* messages, announcements, chats

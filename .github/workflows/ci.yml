@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: stayid
+          POSTGRES_PASSWORD: stayid
+          POSTGRES_DB: stayid
+        ports:
+          - 5432:5432
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+      - run: npm ci
+      - run: cp scripts/env.template .env
+      - run: npx prisma generate --schema=stayid-backend/prisma/schema.prisma
+      - run: npm run build --workspace @stayid/backend
+        env:
+          DATABASE_URL: postgresql://stayid:stayid@localhost:5432/stayid

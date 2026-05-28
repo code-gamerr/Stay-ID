@@ -1,0 +1,209 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+  --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  overflow: hidden;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  color: #0f172a;
+  background: #f1f5f9;
+  font-family: 'DM Sans', system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+::selection {
+  background: rgba(13, 148, 136, 0.2);
+  color: #0f172a;
+}
+
+@layer components {
+  .glass {
+    @apply border border-white/60 bg-white/80 backdrop-blur-xl;
+  }
+
+  .glass-dark {
+    @apply border border-white/10 bg-slate-900/90 backdrop-blur-xl;
+  }
+
+  .text-gradient {
+    @apply bg-gradient-to-r from-brand to-teal-400 bg-clip-text text-transparent;
+  }
+
+  .btn-shine {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .btn-shine::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      105deg,
+      transparent 40%,
+      rgba(255, 255, 255, 0.25) 50%,
+      transparent 60%
+    );
+    transform: translateX(-100%);
+    transition: transform 0.6s var(--ease-out-expo);
+  }
+
+  .btn-shine:hover::after {
+    transform: translateX(100%);
+  }
+
+  .nav-active-indicator {
+    @apply absolute left-0 top-1/2 h-6 w-1 -translate-y-1/2 rounded-r-full bg-brand;
+  }
+
+  /* Marketing landing — readable fonts + gradient text fallback */
+  .landing-page {
+    font-family: 'Public Sans', 'DM Sans', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  .landing-page h1,
+  .landing-page h2,
+  .landing-page h3,
+  .landing-page .font-landing-display {
+    font-family: 'Plus Jakarta Sans', 'Public Sans', system-ui, sans-serif;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+
+  .landing-gradient-text {
+    color: #7c3aed;
+    background-image: linear-gradient(90deg, #6d28d9 0%, #db2777 40%, #f472b6 55%, #ea580c 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  @supports not (background-clip: text) {
+    .landing-gradient-text {
+      -webkit-text-fill-color: currentColor;
+      color: #7c3aed;
+    }
+  }
+
+  .landing-shimmer-btn {
+    background-size: 200% auto;
+    background-image: linear-gradient(
+      90deg,
+      #0f172a 0%,
+      #4c1d95 25%,
+      #0f172a 50%,
+      #4c1d95 75%,
+      #0f172a 100%
+    );
+  }
+
+  .landing-grid-pattern {
+    background-image: radial-gradient(circle at 1px 1px, rgba(120, 113, 108, 0.12) 1px, transparent 0);
+    background-size: 32px 32px;
+  }
+
+  .landing-nav-scroll {
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+  }
+
+  .landing-nav-scroll::-webkit-scrollbar {
+    display: none;
+  }
+
+  .landing-nav-scroll button {
+    scroll-snap-align: center;
+  }
+
+  .landing-card-shine {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .landing-card-shine::after {
+    content: '';
+    position: absolute;
+    inset: -50%;
+    background: linear-gradient(
+      105deg,
+      transparent 42%,
+      rgba(255, 255, 255, 0.35) 50%,
+      transparent 58%
+    );
+    transform: translateX(-100%) rotate(12deg);
+    animation: landing-shine-sweep 4s ease-in-out infinite;
+  }
+
+  @keyframes landing-shine-sweep {
+    0%,
+    70% {
+      transform: translateX(-100%) rotate(12deg);
+    }
+    100% {
+      transform: translateX(100%) rotate(12deg);
+    }
+  }
+}
+
+/* Custom scrollbar — light surfaces */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* Dark sidebar scrollbar */
+.sidebar-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+
+.sidebar-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.sidebar-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 999px;
+}
+
+.sidebar-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.3);
+}

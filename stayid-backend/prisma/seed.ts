@@ -1,0 +1,201 @@
+import { PrismaClient } from '@prisma/client';
+import * as bcrypt from 'bcrypt';
+
+const prisma: PrismaClient = new PrismaClient();
+
+const PERMISSIONS = [
+  ['identity:read', 'Read tenant identity'],
+  ['identity:write', 'Create and update tenants'],
+  ['stay:checkin', 'Check-in tenants'],
+  ['stay:checkout', 'Checkout workflow'],
+  ['property:manage', 'Manage properties and rooms'],
+  ['threat:report', 'Report fraud'],
+  ['threat:investigate', 'Investigate fraud platform-wide'],
+  ['audit:read', 'Read audit logs'],
+  ['admin:owners', 'Provision and manage PG owner accounts'],
+] as const;
+
+const OWNER_PERMISSION_KEYS = [
+  'identity:read',
+  'identity:write',
+  'stay:checkin',
+  'stay:checkout',
+  'property:manage',
+  'threat:report',
+] as const;
+
+const ADMIN_PERMISSION_KEYS = [
+  'admin:owners',
+  'threat:investigate',
+  'audit:read',
+  'identity:read',
+] as const;
+
+const AMENITIES = [
+  ['WIFI', 'Wi-Fi', 'CONNECTIVITY'],
+  ['POWER_BACKUP', 'Power Backup', 'UTILITY'],
+  ['HOUSEKEEPING', 'Housekeeping', 'SERVICE'],
+  ['LAUNDRY', 'Laundry', 'SERVICE'],
+  ['FOOD', 'Food / Mess', 'SERVICE'],
+  ['CCTV', 'CCTV', 'SECURITY'],
+  ['BIOMETRIC_ACCESS', 'Biometric Access', 'SECURITY'],
+  ['PARKING', 'Parking', 'UTILITY'],
+  ['HOT_WATER', 'Hot Water', 'UTILITY'],
+  ['GYM', 'Gym', 'LIFESTYLE'],
+] as const;
+
+async function assignPermissions(roleId: string, keys: readonly string[]) {
+  const perms = await prisma.permission.findMany({
+    where: { permissionKey: { in: [...keys] } },
+  });
+  for (const p of perms) {
+    await prisma.rolePermission.upsert({
+      where: { roleId_permissionId: { roleId, permissionId: p.permissionId } },
+      create: { roleId, permissionId: p.permissionId },
+      update: {},
+    });
+  }
+}
+
+async function main() {
+  for (const [permissionKey, description] of PERMISSIONS) {
+    await prisma.permission.upsert({
+      where: { permissionKey },
+      create: { permissionKey, description },
+      update: { description },
+    });
+  }
+
+  const ownerRole = await prisma.role.upsert({
+    where: { roleKey: 'OWNER' },
+    create: { roleKey: 'OWNER', displayName: 'PG / Property Owner' },
+    update: { displayName: 'PG / Property Owner' },
+  });
+
+  const adminRole = await prisma.role.upsert({
+    where: { roleKey: 'ADMIN' },
+    create: { roleKey: 'ADMIN', displayName: 'Platform Administrator' },
+    update: { displayName: 'Platform Administrator' },
+  });
+
+  await assignPermissions(ownerRole.roleId, OWNER_PERMISSION_KEYS);
+  await assignPermissions(adminRole.roleId, ADMIN_PERMISSION_KEYS);
+
+  const adminEmail = process.env.SEED_ADMIN_EMAIL ?? 'admin@stayid.app';
+  const adminPassword = process.env.SEED_ADMIN_PASSWORD ?? 'Admin123!change-me';
+  const adminHash = await bcrypt.hash(adminPassword, 12);
+
+  const adminAuth = await prisma.usersAuth.upsert({
+    where: { email: adminEmail },
+    create: { email: adminEmail, passwordHash: adminHash, isActive: true },
+    update: { passwordHash: adminHash, isActive: true },
+  });
+
+  const adminUserRole = await prisma.userRole.findFirst({
+    where: { authUserId: adminAuth.authUserId, roleId: adminRole.roleId },
+  });
+  if (!adminUserRole) {
+    await prisma.userRole.create({
+      data: { authUserId: adminAuth.authUserId, roleId: adminRole.roleId },
+    });
+  }
+
+  const demoOwnerPassword = process.env.SEED_OWNER_PASSWORD ?? 'password123';
+  const demoHash = await bcrypt.hash(demoOwnerPassword, 12);
+  const demoEmail = process.env.SEED_OWNER_EMAIL ?? 'owner@sunrise.pg';
+
+  const pgOwner = await prisma.owner.upsert({
+    where: { email: demoEmail },
+    create: {
+      fullName: 'Sunrise PG Owner',
+      phone: '+919999999999',
+      email: demoEmail,
+      businessName: 'Sunrise PG',
+      isVerified: true,
+    },
+    update: {},
+  });
+
+  await prisma.ownerSettings.upsert({
+    where: { ownerId: pgOwner.ownerId },
+    create: { ownerId: pgOwner.ownerId },
+    update: {},
+  });
+
+  const ownerAuth = await prisma.usersAuth.upsert({
+    where: { email: demoEmail },
+    create: {
+      email: demoEmail,
+      passwordHash: demoHash,
+      ownerId: pgOwner.ownerId,
+      isActive: true,
+    },
+    update: { passwordHash: demoHash, ownerId: pgOwner.ownerId, isActive: true },
+  });
+
+  const ownerUserRole = await prisma.userRole.findFirst({
+    where: { authUserId: ownerAuth.authUserId, roleId: ownerRole.roleId },
+  });
+  if (!ownerUserRole) {
+    await prisma.userRole.create({
+      data: { authUserId: ownerAuth.authUserId, roleId: ownerRole.roleId },
+    });
+  }
+
+  const existingProperty = await prisma.property.findFirst({
+    where: { ownerId: pgOwner.ownerId, propertyName: 'Sunrise PG' },
+  });
+  if (!existingProperty) {
+    await prisma.property.create({
+      data: {
+        ownerId: pgOwner.ownerId,
+        propertyName: 'Sunrise PG',
+        propertyType: 'PG',
+        address: 'Indiranagar',
+        city: 'Bengaluru',
+        state: 'Karnataka',
+        pincode: '560038',
+        totalRooms: 0,
+      },
+    });
+  }
+
+  for (const [key, label, category] of AMENITIES) {
+    await prisma.amenityCatalog.upsert({
+      where: { key },
+      create: { key, label, category },
+      update: { label, category, isActive: true },
+    });
+  }
+
+  const COMPLAINT_CATEGORIES = [
+    ['NOISE', 'Noise complaint', 'General'],
+    ['CLEANLINESS', 'Cleanliness', 'Maintenance'],
+    ['WATER', 'Water supply', 'Utilities'],
+    ['ELECTRICITY', 'Power / electricity', 'Utilities'],
+    ['MAINTENANCE', 'Room maintenance', 'Maintenance'],
+    ['BEHAVIOR', 'Tenant behavior', 'Conduct'],
+  ] as const;
+
+  for (const [key, label, description] of COMPLAINT_CATEGORIES) {
+    await prisma.complaintCategory.upsert({
+      where: { key },
+      create: { key, label, description },
+      update: { label, description, isActive: true },
+    });
+  }
+
+  // eslint-disable-next-line no-console
+  console.log('Seed complete.');
+  // eslint-disable-next-line no-console
+  console.log(`  Admin: ${adminEmail} / ${adminPassword}`);
+  // eslint-disable-next-line no-console
+  console.log(`  Demo owner: ${demoEmail} / ${demoOwnerPassword}`);
+}
+
+main()
+  .catch((e) => {
+    console.error(e);
+    process.exit(1);
+  })
+  .finally(() => prisma.$disconnect());

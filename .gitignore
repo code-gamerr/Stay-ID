@@ -1,0 +1,48 @@
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Build output
+dist/
+**/dist/
+frontend/dashboard/dist/
+stayid-backend/dist/
+*.tsbuildinfo
+vite.out.log
+
+# Logs
+*.log
+npm-debug.log*
+
+# Secrets & local env (never commit)
+.env
+.env.local
+.env.*
+!.env.example
+stayid-backend/.env
+frontend/dashboard/.env*
+
+# User uploads & generated files
+stayid-backend/uploads/
+uploads/
+
+# Test / coverage
+coverage/
+**/coverage/
+.nyc_output/
+
+# IDE & editor (local only)
+.vscode/
+.idea/
+*.swp
+*.swo
+.cursor/
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Optional local credentials file (use docs + .env SEED_* instead)
+docs/DEV_CREDENTIALS.local.md
+
