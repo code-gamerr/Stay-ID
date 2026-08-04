@@ -559,7 +559,6 @@ export function LandingPage() {
         style={{ background: spotlight }}
       />
 
-      {/* Nav — transparent over hero, glass on scroll */}
       <motion.header
         className="safe-top fixed inset-x-0 top-0 z-50 border-b"
         initial={{ y: -100, opacity: 0 }}
@@ -703,7 +702,6 @@ export function LandingPage() {
         </AnimatePresence>
       </motion.header>
 
-      {/* Hero — full-bleed background, content on shared rail */}
       <section className="landing-grid-pattern relative overflow-x-clip overflow-y-hidden bg-[#f8f6f3] pb-16 pt-[5.5rem] sm:pb-20 lg:pb-28 lg:pt-24">
         <div
           className="pointer-events-none absolute inset-0 opacity-90"
@@ -794,7 +792,6 @@ export function LandingPage() {
 
       <MarqueeStrip />
 
-      {/* Stats */}
       <section className="relative border-b border-stone-200 bg-white py-14">
         <motion.div
           className="landing-shell grid grid-cols-2 gap-8 md:grid-cols-4"
@@ -826,7 +823,6 @@ export function LandingPage() {
         </motion.div>
       </section>
 
-      {/* Features */}
       <Section id="features" className="scroll-mt-24 py-20 lg:py-28">
         <div className="landing-shell">
           <div className="lg:grid lg:grid-cols-[minmax(0,20rem)_1fr] lg:gap-14 xl:grid-cols-[minmax(0,22rem)_1fr] xl:gap-20">
@@ -929,7 +925,6 @@ export function LandingPage() {
         </div>
       </Section>
 
-      {/* How it works */}
       <Section
         id="how-it-works"
         className="relative scroll-mt-24 overflow-x-clip overflow-y-hidden border-y border-stone-800 bg-stone-900 py-20 text-white lg:py-28"
@@ -968,7 +963,6 @@ export function LandingPage() {
         </div>
       </Section>
 
-      {/* Testimonials */}
       <section className="py-20">
         <div className="landing-shell">
           <motion.div
@@ -1013,7 +1007,6 @@ export function LandingPage() {
         </div>
       </section>
 
-      {/* Pricing */}
       <Section id="pricing" className="scroll-mt-24 bg-mesh-landing py-20 lg:py-28">
         <div className="landing-shell">
           <motion.div className="mx-auto max-w-2xl text-center" variants={fadeUpView}>
@@ -1162,7 +1155,6 @@ export function LandingPage() {
         </div>
       </Section>
 
-      {/* FAQ */}
       <Section id="faq" className="scroll-mt-24 py-20">
         <div className="landing-shell">
           <div className="mx-auto max-w-3xl">
@@ -1217,7 +1209,6 @@ export function LandingPage() {
         </div>
       </Section>
 
-      {/* CTA */}
       <section className="pb-16 pt-4">
         <div className="landing-shell">
           <motion.div
@@ -1299,7 +1290,6 @@ export function LandingPage() {
         </div>
       </section>
 
-      {/* Footer */}
       <motion.footer
         className="relative border-t border-white/10 bg-[#0c0c0c] py-14 text-stone-400 sm:py-16"
         initial={{ opacity: 0 }}

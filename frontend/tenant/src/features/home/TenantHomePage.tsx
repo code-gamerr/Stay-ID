@@ -92,7 +92,6 @@ export function TenantHomePage() {
 
   return (
     <div className="space-y-5">
-      {/* Hero: identity + stay status */}
       <section className="space-y-1">
         <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
           {hasActiveStay ? 'Current stay' : 'Welcome'}
@@ -113,7 +112,6 @@ export function TenantHomePage() {
         )}
       </section>
 
-      {/* Amount due — primary next action */}
       <Card className="!p-5">
         <div className="flex items-start justify-between gap-3">
           <div>

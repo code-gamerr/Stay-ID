@@ -67,12 +67,6 @@ export function BrandSplash({ onFinish, holdMs = 700 }: Props) {
   );
 }
 
-/** Unused burst kept minimal for API compat */
-export function SuccessBurst({ visible }: { visible: boolean }) {
-  if (!visible) return null;
-  return null;
-}
-
 const styles = StyleSheet.create({
   root: {
     zIndex: 50,

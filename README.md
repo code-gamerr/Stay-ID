@@ -441,10 +441,10 @@ Full checklist: [`docs/PRODUCTION.md`](docs/PRODUCTION.md)
 | [`docs/FRONTEND_ARCHITECTURE.md`](docs/FRONTEND_ARCHITECTURE.md) | Routes, features, API mapping |
 | [`docs/PRODUCT_ARCHITECTURE.md`](docs/PRODUCT_ARCHITECTURE.md) | Product vision and roadmap |
 | [`docs/PRODUCTION.md`](docs/PRODUCTION.md) | Deploy and security checklist |
+| [`docs/SECURITY_BACKLOG.md`](docs/SECURITY_BACKLOG.md) | Open security follow-ups |
 | [`docs/RAZORPAY_SETUP.md`](docs/RAZORPAY_SETUP.md) | Owner signup payments |
 | [`docs/GOOGLE_SHEETS_SETUP.md`](docs/GOOGLE_SHEETS_SETUP.md) | Signup/sales sheet sync |
 | [`docs/DATABASE.md`](docs/DATABASE.md) | Database overview |
-| [`docs/SOLID_REVIEW.md`](docs/SOLID_REVIEW.md) | SOLID-oriented code review notes |
 | [`stayid-backend/README.md`](stayid-backend/README.md) | Backend-focused quick reference |
 
 ---

@@ -40,8 +40,3 @@ export function AnimatedOutlet() {
     </AnimatePresence>
   );
 }
-
-/** @deprecated Public routes must not use animated outlets — use plain Outlet in AppShell. */
-export function AnimatedPublicOutlet() {
-  return <Outlet />;
-}

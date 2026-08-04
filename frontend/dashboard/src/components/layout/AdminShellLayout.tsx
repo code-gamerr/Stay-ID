@@ -163,8 +163,6 @@ function AdminSidebarNav({
 export function AdminShellLayout({
   sections = adminNavSections,
 }: {
-  /** @deprecated prefer default grouped sections */
-  nav?: { to: string; label: string }[];
   sections?: AdminNavSection[];
 }) {
   const [mobileOpen, setMobileOpen] = useState(false);

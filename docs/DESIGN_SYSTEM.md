@@ -35,8 +35,8 @@ Notifications: header bell only.
 
 ## Components
 
-- Dashboard: `Button`, `Card`, `Input`, `Select`, `Modal`, `Tabs`, `FormField`, `Toast`, …
-- Tenant web: `Button`, `Card`, `Input`, `Badge`, `EmptyState`, `Toast`
+- Dashboard: `Button`, `Card`, `Input`, `DatePicker`, `TimePicker`, `Toast`, …
+- Tenant web: `Button`, `Card`, `Badge`, `EmptyState`, `Toast`
 - Mobile: theme tokens + UI kit under `mobile/src/components/ui`
 
 Cards are for interactive / dense data containers — avoid wrapping every block.

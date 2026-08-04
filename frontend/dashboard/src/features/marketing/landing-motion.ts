@@ -4,8 +4,6 @@ export const landingEase = [0.22, 1, 0.36, 1] as const;
 
 export const springSnappy: Transition = { type: 'spring', stiffness: 380, damping: 28 };
 
-export const springSoft: Transition = { type: 'spring', stiffness: 120, damping: 18 };
-
 export const viewport = { once: true, margin: '-80px' as const };
 
 export const fadeUpView: Variants = {
@@ -15,11 +13,6 @@ export const fadeUpView: Variants = {
     y: 0,
     transition: { duration: 0.55, ease: landingEase, delay: i * 0.08 },
   }),
-};
-
-export const fadeInView: Variants = {
-  hidden: { opacity: 0 },
-  visible: { opacity: 1, transition: { duration: 0.5, ease: landingEase } },
 };
 
 export const scaleInView: Variants = {
@@ -73,15 +66,6 @@ export const floatOrb = (duration: number, delay = 0) => ({
     delay,
   },
 });
-
-export const cardHover = {
-  rest: { y: 0, scale: 1 },
-  hover: {
-    y: -8,
-    scale: 1.02,
-    transition: springSnappy,
-  },
-};
 
 export const iconWiggle = {
   rest: { rotate: 0 },

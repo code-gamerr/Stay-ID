@@ -263,7 +263,6 @@ export function OwnerShellLayout() {
 
   return (
     <div className="flex h-screen overflow-hidden bg-mesh-owner">
-      {/* Desktop sidebar */}
       <motion.aside
         className="hidden w-[272px] shrink-0 flex-col overflow-hidden bg-gradient-to-b from-slate-900 via-slate-900 to-slate-950 lg:flex"
         {...slideSidebar}
@@ -289,7 +288,6 @@ export function OwnerShellLayout() {
         </div>
       </motion.aside>
 
-      {/* Mobile drawer */}
       <AnimatePresence>
         {mobileOpen && (
           <>

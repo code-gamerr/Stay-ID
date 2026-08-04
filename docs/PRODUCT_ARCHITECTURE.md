@@ -476,13 +476,12 @@ Pattern: **Controller → Service → Repository → PrismaService**
 | --- | --- |
 | [ARCHITECTURE.md](./ARCHITECTURE.md) | Runtime, schemas, scaling |
 | [FRONTEND_ARCHITECTURE.md](./FRONTEND_ARCHITECTURE.md) | Routes, components, live vs planned screens |
-| [BACKEND_STRUCTURE.txt](./BACKEND_STRUCTURE.txt) | Module tree + API highlights |
 | [database/platform-modules.md](database/platform-modules.md) | New schema ER + indexes |
 | [database/workflows.md](database/workflows.md) | Business flows |
 | [NEXT_STEPS.md](./NEXT_STEPS.md) | Local dev + `db push` |
 | [DEV_CREDENTIALS.md](./DEV_CREDENTIALS.md) | Seed logins |
 | [PRODUCTION.md](./PRODUCTION.md) | Deploy checklist |
-| [SOLID_REVIEW.md](./SOLID_REVIEW.md) | SOLID principles review + production backlog |
+| [SECURITY_BACKLOG.md](./SECURITY_BACKLOG.md) | Open security follow-ups |
 
 ---
 

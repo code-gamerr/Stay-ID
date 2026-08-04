@@ -11,7 +11,7 @@ PostgreSQL must be running (Windows service **postgresql-x64-18** or similar).
 Create the app database user and database (matches `.env`):
 
 ```powershell
-cd "C:\Users\Arnav Singh\Documents\Codes\Stay-ID"
+cd "C:\Users\Arnav Singh\Documents\Codes\Major Projects\Stay-ID"
 npm run db:init
 ```
 

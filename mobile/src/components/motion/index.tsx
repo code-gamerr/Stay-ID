@@ -1,4 +1,4 @@
-import { Children, type ComponentProps, type ReactNode, useEffect } from 'react';
+import { Children, type ReactNode, useEffect } from 'react';
 import { Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, {
   Easing,
@@ -11,7 +11,6 @@ import Animated, {
   withRepeat,
   withTiming,
 } from 'react-native-reanimated';
-import { Screen } from '../ui/Screen';
 
 /** Quiet, product-grade motion — Linear / Wallet style, not bouncey. */
 const EASE = Easing.out(Easing.cubic);
@@ -57,7 +56,6 @@ export function EnterUp({ children, delay = 0, style }: FadeProps) {
   );
 }
 
-export const FadeIn = EnterFade;
 export const FadeInUp = EnterUp;
 
 type StaggerProps = {
@@ -189,38 +187,6 @@ export function Pulse({
   const animatedStyle = useAnimatedStyle(() => ({ opacity: opacity.value }));
 
   return <Animated.View style={[style, animatedStyle]}>{children}</Animated.View>;
-}
-
-/** Kept for API compat — no bounce, just renders children */
-export function AttentionPulse({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
-  return <Animated.View style={style}>{children}</Animated.View>;
-}
-
-export function EnterZoom({ children, delay = 0, style }: FadeProps) {
-  return (
-    <EnterFade delay={delay} style={style}>
-      {children}
-    </EnterFade>
-  );
-}
-
-export function EnterDown({ children, delay = 0, style }: FadeProps) {
-  return (
-    <EnterFade delay={delay} style={style}>
-      {children}
-    </EnterFade>
-  );
-}
-
-export function AnimatedScreen({
-  children,
-  ...screenProps
-}: ComponentProps<typeof Screen> & { children: ReactNode }) {
-  return (
-    <Screen {...screenProps}>
-      <EnterFade delay={0}>{children}</EnterFade>
-    </Screen>
-  );
 }
 
 const styles = StyleSheet.create({
