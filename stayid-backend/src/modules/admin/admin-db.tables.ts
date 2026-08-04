@@ -178,6 +178,13 @@ export const ADMIN_DB_TABLES: Record<string, AdminDbTableConfig> = {
     searchFields: ['reviewerUserId', 'revieweeUserId', 'comments'],
     orderBy: { createdAt: 'desc' },
   },
+  propertyCheckoutFeedback: {
+    delegate: 'propertyCheckoutFeedback',
+    label: 'Property checkout feedback',
+    group: 'Stay',
+    searchFields: ['stayId', 'propertyId', 'ownerId', 'comments'],
+    orderBy: { createdAt: 'desc' },
+  },
   fraudReport: {
     delegate: 'fraudReport',
     label: 'Fraud reports',
@@ -281,6 +288,13 @@ export const ADMIN_DB_TABLES: Record<string, AdminDbTableConfig> = {
     label: 'Complaint updates',
     group: 'Operations',
     searchFields: ['complaintId', 'message'],
+    orderBy: { createdAt: 'desc' },
+  },
+  propertyHouseFeedback: {
+    delegate: 'propertyHouseFeedback',
+    label: 'PG house feedback',
+    group: 'Operations',
+    searchFields: ['complaintId', 'comments', 'ownerId', 'propertyId'],
     orderBy: { createdAt: 'desc' },
   },
   maintenanceRequest: {

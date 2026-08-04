@@ -26,6 +26,8 @@ jobs:
       - run: npm ci
       - run: cp scripts/env.template .env
       - run: npx prisma generate --schema=stayid-backend/prisma/schema.prisma
-      - run: npm run build --workspace @stayid/backend
+      - run: npm run lint
+      - run: npm run test
+      - run: npm run build
         env:
           DATABASE_URL: postgresql://stayid:stayid@localhost:5432/stayid

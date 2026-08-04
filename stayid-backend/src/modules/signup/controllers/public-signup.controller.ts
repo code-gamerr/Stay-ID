@@ -6,15 +6,24 @@ import { ContactSalesDto } from '../dto/contact-sales.dto';
 import { CreateSignupDto } from '../dto/create-signup.dto';
 import { MockPaymentDto, VerifyPaymentDto } from '../dto/verify-payment.dto';
 import { SignupService } from '../services/signup.service';
+import { PlatformPreviewService } from '../services/platform-preview.service';
 
 @Controller('public')
 @Public()
 export class PublicSignupController {
-  constructor(private readonly signup: SignupService) {}
+  constructor(
+    private readonly signup: SignupService,
+    private readonly platformPreview: PlatformPreviewService,
+  ) {}
 
   @Get('signup/config')
   config() {
     return this.signup.getPublicConfig();
+  }
+
+  @Get('platform-preview')
+  getPlatformPreview() {
+    return this.platformPreview.getPreview();
   }
 
   @Post('sales/contact')

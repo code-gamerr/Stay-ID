@@ -5,6 +5,25 @@
 :root {
   color-scheme: light;
   --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --color-ink: #0f172a;
+  --color-ink-muted: #64748b;
+  --color-ink-faint: #94a3b8;
+  --color-paper: #f1f5f9;
+  --color-surface: #ffffff;
+  --color-surface-raised: #e2e8f0;
+  --color-line: #e2e8f0;
+  --color-brand: #0d9488;
+  --color-brand-dark: #0f766e;
+  --color-brand-light: #99f6e4;
+  --color-brand-soft: #f0fdfa;
+  --color-brand-glow: rgba(13, 148, 136, 0.35);
+  --color-admin: #6366f1;
+  --color-admin-dark: #4f46e5;
+  --color-admin-soft: #eef2ff;
+  --color-success: #059669;
+  --color-warn: #ea580c;
+  --color-danger: #e11d48;
 }
 
 html,
@@ -12,7 +31,8 @@ body,
 #root {
   height: 100%;
   min-height: 100dvh;
-  overflow: hidden;
+  max-width: 100%;
+  overflow-x: clip;
 }
 
 @supports (padding: env(safe-area-inset-top)) {
@@ -34,10 +54,30 @@ html {
   scroll-behavior: smooth;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.scroll-container,
+main {
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+}
+
 body {
   margin: 0;
-  color: #0f172a;
-  background: #f1f5f9;
+  color: var(--color-ink);
+  background: var(--color-paper);
   font-family: 'DM Sans', system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -50,9 +90,14 @@ textarea {
   font: inherit;
 }
 
+:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+}
+
 ::selection {
   background: rgba(13, 148, 136, 0.2);
-  color: #0f172a;
+  color: var(--color-ink);
 }
 
 @layer components {
@@ -95,11 +140,44 @@ textarea {
     @apply absolute left-0 top-1/2 h-6 w-1 -translate-y-1/2 rounded-r-full bg-brand;
   }
 
-  /* Marketing landing — readable fonts + gradient text fallback */
   .landing-page {
     font-family: 'Public Sans', 'DM Sans', system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: clip;
+  }
+
+  /* Shared marketing content rail — wide on desktop, tight aligned edges on mobile */
+  .landing-shell {
+    width: 100%;
+    max-width: 90rem;
+    margin-left: auto;
+    margin-right: auto;
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+
+  @media (min-width: 640px) {
+    .landing-shell {
+      padding-left: 1.5rem;
+      padding-right: 1.5rem;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .landing-shell {
+      padding-left: 2.5rem;
+      padding-right: 2.5rem;
+    }
+  }
+
+  @media (min-width: 1536px) {
+    .landing-shell {
+      padding-left: 3rem;
+      padding-right: 3rem;
+    }
   }
 
   .landing-page h1,
@@ -157,7 +235,6 @@ textarea {
     scroll-snap-align: center;
   }
 
-  /* Touch-friendly controls on phones */
   @media (max-width: 640px) {
     .touch-input {
       @apply min-h-[2.75rem] py-3 text-base;
@@ -207,7 +284,6 @@ textarea {
   }
 }
 
-/* Custom scrollbar — light surfaces */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -226,7 +302,6 @@ textarea {
   background: #94a3b8;
 }
 
-/* Dark sidebar scrollbar */
 .sidebar-scroll::-webkit-scrollbar {
   width: 4px;
 }

@@ -46,3 +46,7 @@
 3. Investigation, evidence, risk events, and resolution stay in threat schema.
 4. Admin dashboard reads detailed threat records through RBAC-protected routes.
 
+## Platform subscriptions
+
+Owner SaaS subscription lifecycle (purchase, renewal, upgrade, downgrade, cancellation, expire): see [Workflow 3 — Subscription Lifecycle](../workflows/workflow-3-subscription-lifecycle.md).
+

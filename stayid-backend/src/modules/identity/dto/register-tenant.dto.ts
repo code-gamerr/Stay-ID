@@ -14,10 +14,8 @@ export class RegisterTenantDto {
   @IsString()
   phone!: string;
 
-  @IsOptional()
-  @Transform(emptyToUndefined)
   @IsEmail()
-  email?: string;
+  email!: string;
 
   @IsOptional()
   @Transform(emptyToUndefined)

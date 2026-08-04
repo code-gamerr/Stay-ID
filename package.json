@@ -4,17 +4,26 @@
   "version": "0.1.0",
   "workspaces": [
     "stayid-backend",
-    "frontend/dashboard"
+    "frontend/dashboard",
+    "frontend/tenant"
   ],
   "scripts": {
-    "dev": "concurrently -n api,web -c blue,green \"npm run dev:api\" \"npm run dev:dashboard\"",
+    "dev": "concurrently -n api,web,tenant -c blue,green,magenta \"npm run dev:api\" \"npm run dev:dashboard\" \"npm run dev:tenant\"",
     "dev:api": "npm --workspace @stayid/backend run start:dev",
     "env:setup": "node scripts/ensure-root-env.mjs",
     "setup": "node scripts/setup-backend.mjs",
     "db:init": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/init-postgres.ps1",
     "db:init:trust": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/init-postgres.ps1 -TrustBootstrap",
     "dev:dashboard": "npm --workspace frontend/dashboard run dev",
+    "dev:tenant": "npm --workspace frontend/tenant run dev",
     "build": "npm --workspaces run build",
+    "build:prod": "node scripts/prepare-production.mjs",
+    "package:azure": "node scripts/package-azure.mjs",
+    "package:azure-slim": "node scripts/package-azure-slim.mjs",
+    "prod:secrets": "node scripts/generate-production-env.mjs",
+    "prod:check": "node scripts/check-production-env.mjs",
+    "db:purge-dev": "node scripts/with-root-env.mjs --cwd stayid-backend -- npx ts-node --transpile-only prisma/purge-dev-data.ts",
+    "start:prod": "node scripts/with-root-env.mjs --cwd stayid-backend -- node dist/main.js",
     "lint": "npm --workspaces run lint",
     "test": "npm --workspace @stayid/backend run test"
   },

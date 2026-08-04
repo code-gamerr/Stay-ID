@@ -1,4 +1,4 @@
-import { FormEvent, useState } from 'react';
+import { FormEvent, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { PageHeader } from '../../../components/layout/PageHeader';
 import { Card } from '../../../components/ui/Card';
@@ -6,8 +6,18 @@ import { Button } from '../../../components/ui/Button';
 import { Input } from '../../../components/ui/Input';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { Badge } from '../../../components/ui/Badge';
-import { createOwnerAccount, fetchAdminOwners, updateOwnerAccount } from '../../../api/queries';
-import { UserPlus, Copy, Check } from 'lucide-react';
+import { SubOwnerManagePanel } from '../../../components/owner/SubOwnerManagePanel';
+import {
+  createAdminSubOwner,
+  createOwnerAccount,
+  fetchAdminOwners,
+  fetchAdminProperties,
+  fetchAdminSubOwnerModules,
+  fetchAdminSubOwners,
+  updateAdminSubOwner,
+  updateOwnerAccount,
+} from '../../../api/queries';
+import { UserPlus, Copy, Check, Users } from 'lucide-react';
 
 export function AdminOwnersPage() {
   const queryClient = useQueryClient();
@@ -20,6 +30,20 @@ export function AdminOwnersPage() {
   const [businessName, setBusinessName] = useState('');
   const [createdCreds, setCreatedCreds] = useState<{ email: string; password: string } | null>(null);
   const [copied, setCopied] = useState(false);
+  const [search, setSearch] = useState('');
+
+  const filteredOwners = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const list = owners.data ?? [];
+    if (!q) return list;
+    return list.filter(
+      (o) =>
+        o.full_name.toLowerCase().includes(q) ||
+        o.email.toLowerCase().includes(q) ||
+        o.phone.toLowerCase().includes(q) ||
+        (o.business_name?.toLowerCase().includes(q) ?? false),
+    );
+  }, [owners.data, search]);
 
   const create = useMutation({
     mutationFn: () =>
@@ -114,14 +138,22 @@ export function AdminOwnersPage() {
         </Card>
 
         <div className="lg:col-span-3 space-y-4">
-          <h3 className="font-display font-bold text-ink">All owners</h3>
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <h3 className="font-display font-bold text-ink">All owners</h3>
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search name, email, business…"
+              className="w-full max-w-xs rounded-xl border border-line px-3 py-2 text-sm"
+            />
+          </div>
           {owners.isLoading && <p className="text-sm text-ink-muted">Loading…</p>}
           {owners.isError && <EmptyState title="Could not load owners" />}
-          {!owners.isLoading && owners.data?.length === 0 && (
+          {!owners.isLoading && filteredOwners.length === 0 && (
             <EmptyState title="No owners yet" description="Create the first PG owner account using the form." />
           )}
           <div className="space-y-3">
-            {owners.data?.map((o) => (
+            {filteredOwners.map((o) => (
               <OwnerRow key={o.owner_id} owner={o} onUpdated={() => owners.refetch()} />
             ))}
           </div>
@@ -146,27 +178,69 @@ function OwnerRow({
   };
   onUpdated: () => void;
 }) {
+  const [showSubOwners, setShowSubOwners] = useState(false);
   const toggle = useMutation({
     mutationFn: () => updateOwnerAccount(owner.owner_id, { isActive: !owner.is_active }),
     onSuccess: onUpdated,
   });
 
+  const subOwnerApi = {
+    list: () => fetchAdminSubOwners(owner.owner_id),
+    listModules: () => fetchAdminSubOwnerModules(owner.owner_id),
+    listProperties: async () => {
+      const rows = await fetchAdminProperties();
+      return rows
+        .filter((p) => p.owner_id === owner.owner_id)
+        .map((p) => ({ propertyId: p.property_id, propertyName: p.property_name }));
+    },
+    create: (body: {
+      fullName: string;
+      email: string;
+      password: string;
+      navKeys: string[];
+      propertyIds?: string[];
+    }) => createAdminSubOwner(owner.owner_id, body),
+    update: (
+      subOwnerId: string,
+      body: {
+        fullName?: string;
+        password?: string;
+        navKeys?: string[];
+        propertyIds?: string[];
+        isActive?: boolean;
+      },
+    ) => updateAdminSubOwner(owner.owner_id, subOwnerId, body),
+  };
+
   return (
-    <Card className="flex flex-wrap items-center justify-between gap-3">
-      <div>
-        <p className="font-semibold text-ink">{owner.full_name}</p>
-        <p className="text-xs text-ink-muted">
-          {owner.email} · {owner.phone}
-          {owner.business_name ? ` · ${owner.business_name}` : ''}
-        </p>
-        <p className="mt-1 text-xs text-ink-faint">{owner.property_count} properties</p>
+    <Card className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="font-semibold text-ink">{owner.full_name}</p>
+          <p className="text-xs text-ink-muted">
+            {owner.email} · {owner.phone}
+            {owner.business_name ? ` · ${owner.business_name}` : ''}
+          </p>
+          <p className="mt-1 text-xs text-ink-faint">{owner.property_count} properties</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge tone={owner.is_active ? 'success' : 'danger'}>{owner.is_active ? 'Active' : 'Disabled'}</Badge>
+          <Button size="sm" variant="secondary" onClick={() => setShowSubOwners((v) => !v)}>
+            <Users size={14} className="mr-1" />
+            {showSubOwners ? 'Hide sub-owners' : 'Sub-owners'}
+          </Button>
+          <Button size="sm" variant="secondary" disabled={toggle.isPending} onClick={() => toggle.mutate()}>
+            {owner.is_active ? 'Deactivate' : 'Activate'}
+          </Button>
+        </div>
       </div>
-      <div className="flex items-center gap-2">
-        <Badge tone={owner.is_active ? 'success' : 'danger'}>{owner.is_active ? 'Active' : 'Disabled'}</Badge>
-        <Button size="sm" variant="secondary" disabled={toggle.isPending} onClick={() => toggle.mutate()}>
-          {owner.is_active ? 'Deactivate' : 'Activate'}
-        </Button>
-      </div>
+      {showSubOwners && (
+        <SubOwnerManagePanel
+          api={subOwnerApi}
+          queryKey={['admin-sub-owners', owner.owner_id]}
+          description="Add delegated logins for this PG owner with limited menu access."
+        />
+      )}
     </Card>
   );
 }

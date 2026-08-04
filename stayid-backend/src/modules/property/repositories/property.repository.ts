@@ -39,9 +39,14 @@ export class PropertyRepository {
     return this.prisma.room.findMany({ where: { propertyId, status: 'ACTIVE' } });
   }
 
-  findAllActive(ownerId?: string) {
+  findAllActive(ownerId?: string, propertyIds?: string[], opts?: { forAdmin?: boolean }) {
     return this.prisma.property.findMany({
-      where: { isActive: true, ...(ownerId ? { ownerId } : {}) },
+      where: {
+        isActive: true,
+        ...(opts?.forAdmin ? {} : { approvalStatus: 'APPROVED' }),
+        ...(ownerId ? { ownerId } : {}),
+        ...(propertyIds?.length ? { propertyId: { in: propertyIds } } : {}),
+      },
       orderBy: { propertyName: 'asc' },
       include: {
         rooms: { where: { status: 'ACTIVE' } },
@@ -56,13 +61,32 @@ export class PropertyRepository {
       orderBy: [{ floor: 'asc' }, { roomNumber: 'asc' }],
       include: {
         stays: {
-          where: { status: { in: ['ACTIVE', 'CHECKOUT_PENDING', 'RESERVED'] } },
+          where: { status: { in: ['ACTIVE', 'CHECKOUT_PENDING'] } },
           include: { user: { select: { userId: true, fullName: true, phone: true } } },
           take: 1,
           orderBy: { checkinAt: 'desc' },
         },
       },
     });
+  }
+
+  roomSlotCounts(propertyId: string, excludeReservedUserId?: string) {
+    return Promise.all([
+      this.prisma.occupancy.groupBy({
+        by: ['roomId'],
+        where: { propertyId, isActive: true },
+        _count: { _all: true },
+      }),
+      this.prisma.stay.groupBy({
+        by: ['roomId'],
+        where: {
+          propertyId,
+          status: 'RESERVED',
+          ...(excludeReservedUserId ? { userId: { not: excludeReservedUserId } } : {}),
+        },
+        _count: { _all: true },
+      }),
+    ]);
   }
 
   findRoomById(roomId: string) {
@@ -138,6 +162,10 @@ export class PropertyRepository {
         notifyCheckout: (data.notifyCheckout as boolean | undefined) ?? true,
         notifyPaymentOverdue: (data.notifyPaymentOverdue as boolean | undefined) ?? true,
         notifyFraud: (data.notifyFraud as boolean | undefined) ?? true,
+        rentSettlementCutoffDay:
+          (data.rentSettlementCutoffDay as number | undefined) ?? 5,
+        lateFeePercent: (data.lateFeePercent as number | undefined) ?? 0,
+        lateFeeFixed: (data.lateFeeFixed as number | undefined) ?? 0,
         timezone: (data.timezone as string | undefined) ?? 'Asia/Kolkata',
         locale: (data.locale as string | undefined) ?? 'en-IN',
       },

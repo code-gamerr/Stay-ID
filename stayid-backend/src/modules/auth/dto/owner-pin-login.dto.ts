@@ -1,9 +1,10 @@
-import { IsEmail, IsString, Matches } from 'class-validator';
+import { IsEmail, Matches } from 'class-validator';
 
 export class OwnerPinLoginDto {
   @IsEmail()
   email!: string;
 
-  @Matches(/^[0-9]{4,6}$/)
+  /** Login accepts 6 digits only (legacy 4-digit PINs must use password once, then re-set). */
+  @Matches(/^[0-9]{6}$/)
   pin!: string;
 }

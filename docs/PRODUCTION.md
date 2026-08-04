@@ -1,36 +1,90 @@
 # Production checklist
 
-## Environment
+StayID is **not** public until this list is done. Local `.env` stays on `NODE_ENV=development` for day-to-day work. Production uses `.env.production` / Azure App Settings.
 
-- Set `NODE_ENV=production`
-- Generate strong `JWT_SECRET` (32+ random bytes)
-- Set `AADHAAR_HASH_SECRET` and `AADHAAR_ENCRYPTION_KEY_BASE64` from a secrets manager
-- Restrict `CORS_ORIGIN` to your dashboard origin only
-- Use managed PostgreSQL with TLS
-- Override `SEED_*` passwords or disable re-seeding on deploy
+## 1. Generate production secrets
 
-## Deploy
+```bash
+npm run prod:secrets
+```
 
-1. `npm run build` at repo root (API + dashboard)
-2. Run `npx prisma db push` (or migrations) against production DB
-3. Run seed **once** for admin bootstrap, then rotate admin password
-4. Serve API behind HTTPS reverse proxy (port 3000 internal)
-5. Serve dashboard static files from `frontend/dashboard/dist` via CDN or nginx
+Creates gitignored `.env.production` + `docs/DEV_CREDENTIALS.production.local.md`.
 
-## Security
+Then fill:
 
-- JWT + permission guards on every non-public route
-- Owner data scoped by `ownerId` from authenticated session
-- Admin routes require `admin:owners` permission
-- Passwords hashed with bcrypt (cost 12) for provisioned accounts
-- Helmet + validation pipe enabled globally
+- Real `DATABASE_URL` (Azure Postgres + `sslmode=require`)
+- Real `APP_PUBLIC_URL` / `CORS_ORIGIN` (HTTPS)
+- Razorpay **live** keys (`rzp_live_*`) when taking real payments
 
-## Operations
+Validate:
+
+```bash
+npm run prod:check
+```
+
+## 2. Environment rules (enforced at API boot)
+
+| Variable | Requirement |
+| --- | --- |
+| `NODE_ENV` | `production` |
+| `JWT_SECRET` | Unique random ≥32 chars (not `dev-jwt` / `change-me`) |
+| `AADHAAR_HASH_SECRET` | ≥32 unique chars |
+| `AADHAAR_ENCRYPTION_KEY_BASE64` | `openssl rand -base64 32` (not all `A`s) |
+| `CORS_ORIGIN` | HTTPS origins only (no localhost) |
+| `APP_PUBLIC_URL` | Public HTTPS dashboard URL |
+| `DATABASE_URL` | Managed Postgres (not localhost) |
+| `SIGNUP_CREDENTIAL_SECRET` | ≥32 random chars |
+| `SIGNUP_PAYMENT_MODE` | `razorpay` (not `mock`) |
+| `RAZORPAY_KEY_ID` / `SECRET` | Required; warn if `rzp_test_*` |
+| `TENANT_OTP_DEV_CODE` | **Must be unset** |
+| `VITE_API_URL` | Set at **build time** (often `/api/v1` with `SERVE_WEB=true`) |
+
+Optional:
+
+- `COOKIE_SAME_SITE=none` — different sites (HTTPS only)
+- `SERVE_WEB=true` — dashboard from API `public/web`
+- `SWAGGER_ENABLED=false` — recommended
+- `TENANT_APP_PUBLISHED=true` + `TENANT_APP_URL` — only when tenant web is deployed
+
+Boot validates via `validateProductionSecurityConfig`.
+
+## 3. Build & package
+
+```bash
+# Artifacts for single-host / SERVE_WEB
+npm run build:prod
+
+# Azure zip (API + dashboard)
+npm run package:azure
+```
+
+## 4. Deploy (Azure)
+
+See [`azure/README.md`](../azure/README.md) and [`DEPLOY_PUBLISH.md`](../DEPLOY_PUBLISH.md).
+
+1. New resource group / App Service / Postgres (not MedMX)
+2. Paste settings from `.env.production` into App Service Configuration
+3. Deploy `deploy/stayid-azure.zip`
+4. Startup: `node dist/main.js`
+5. `prisma db push` + seed once against production DB
+6. Verify `/api/v1/health` and `/login`
+7. **Rotate** bootstrap admin/owner passwords
+
+## 5. Security posture
+
+- JWT + permission guards on non-public routes
+- Owner data scoped by `ownerId`
+- Uploads via signed URLs only
+- Refresh token HttpOnly cookie; access token in memory
+- Auth rate-limited; OTP never returned / bypassed in production
+- Admin DB browser off unless `ADMIN_DB_BROWSER_ENABLED=true`
+- Generic 500 messages in production
+
+## 6. Operations
 
 - Health: `GET /api/v1/health`
-- Swagger: disable or protect `/api/docs` in production
-- Monitor PostgreSQL connections and API 5xx rates
-- Audit trail: `audit.audit_logs` for owner provisioning events
+- Keep `/api/docs` disabled
+- Monitor Postgres and API 5xx
 
 ## End-to-end flows
 

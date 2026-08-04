@@ -13,7 +13,7 @@ import {
   fetchPropertyOccupancy,
   updateProperty,
 } from '../../../api/queries';
-import { Building, MapPin, Bed, Users, Trash2, Pencil, X, Check, Plus } from 'lucide-react';
+import { Building, MapPin, Bed, Trash2, Pencil, X, Check, Plus } from 'lucide-react';
 
 function PropertyCard({ property, onRefresh }: {
   property: { propertyId: string; propertyName: string; propertyType: string; address: string; city: string; state: string; pincode: string; roomCount: number };
@@ -82,7 +82,7 @@ function PropertyCard({ property, onRefresh }: {
             {property.address}, {property.city}, {property.state} — {property.pincode}
           </p>
 
-          <div className="grid grid-cols-3 gap-3 rounded-lg bg-surface-raised p-3">
+          <div className="grid grid-cols-3 gap-3 rounded-xl bg-surface-raised/70 p-3">
             <div className="text-center">
               <p className="text-lg font-bold text-ink">{property.roomCount}</p>
               <p className="text-[10px] uppercase text-ink-muted">Rooms</p>
@@ -106,7 +106,7 @@ function PropertyCard({ property, onRefresh }: {
               <div className="h-2 w-full rounded-full bg-surface-raised">
                 <div
                   className={`h-full rounded-full transition-all ${
-                    occupancyPct >= 90 ? 'bg-red-500' : occupancyPct >= 60 ? 'bg-amber-500' : 'bg-emerald-500'
+                    occupancyPct >= 90 ? 'bg-danger' : occupancyPct >= 60 ? 'bg-warn' : 'bg-success'
                   }`}
                   style={{ width: `${occupancyPct}%` }}
                 />
@@ -177,16 +177,19 @@ export function OwnerPropertiesPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
-      <div className="flex items-center justify-between">
-        <PageHeader title="My properties" description={`${properties.length} PGs and hostels on StayID.`} />
-        <Button onClick={() => setShowForm(!showForm)}>
-          <Plus size={16} className="mr-1" /> Add property
-        </Button>
-      </div>
+      <PageHeader
+        title="My properties"
+        description={`${properties.length} PGs and hostels on StayID.`}
+        action={
+          <Button onClick={() => setShowForm(!showForm)}>
+            <Plus size={16} className="mr-1" /> Add property
+          </Button>
+        }
+      />
 
       {showForm && (
         <Card>
-          <h3 className="mb-4 font-semibold text-ink">New property</h3>
+          <h3 className="mb-4 font-display text-base font-bold text-ink">New property</h3>
           <form onSubmit={onSubmit} className="grid gap-3 sm:grid-cols-2">
             <Input label="Name" required value={name} onChange={(e) => setName(e.target.value)} />
             <Input label="Address" required value={address} onChange={(e) => setAddress(e.target.value)} />

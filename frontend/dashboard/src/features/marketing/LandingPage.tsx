@@ -16,6 +16,7 @@ import {
   Check,
   ChevronDown,
   CreditCard,
+  Download,
   Fingerprint,
   Menu,
   MessageSquare,
@@ -38,6 +39,7 @@ import {
   viewport,
 } from './landing-motion';
 import { ContactSalesModal } from '../signup/ContactSalesModal';
+import { mobileAppDownloadUrl, isDirectAppFileDownload } from '../../lib/mobile-app-download';
 
 const navLinks = [
   { href: '#features', label: 'Features' },
@@ -300,19 +302,19 @@ function FloatingBleeds() {
   return (
     <>
       <motion.div
-        className="pointer-events-none absolute -left-24 top-10 h-[22rem] w-[22rem] rounded-full bg-violet-400/50 blur-[100px]"
+        className="pointer-events-none absolute -left-16 top-10 h-[18rem] w-[18rem] rounded-full bg-violet-400/45 blur-[90px] sm:-left-24 sm:h-[22rem] sm:w-[22rem] sm:blur-[100px]"
         animate={floatOrb(16, 0)}
       />
       <motion.div
-        className="pointer-events-none absolute left-1/3 top-1/2 h-64 w-64 -translate-y-1/2 rounded-full bg-pink-400/40 blur-[88px]"
+        className="pointer-events-none absolute left-1/3 top-1/2 h-52 w-52 -translate-y-1/2 rounded-full bg-pink-400/35 blur-[80px] sm:h-64 sm:w-64 sm:blur-[88px]"
         animate={floatOrb(12, 2)}
       />
       <motion.div
-        className="pointer-events-none absolute -right-16 top-24 h-72 w-72 rounded-full bg-orange-400/45 blur-[90px]"
+        className="pointer-events-none absolute -right-10 top-24 h-56 w-56 rounded-full bg-orange-400/40 blur-[80px] sm:-right-16 sm:h-72 sm:w-72 sm:blur-[90px]"
         animate={floatOrb(14, 1)}
       />
       <motion.div
-        className="pointer-events-none absolute bottom-0 right-1/4 h-56 w-56 rounded-full bg-fuchsia-400/35 blur-[80px]"
+        className="pointer-events-none absolute bottom-0 right-1/4 h-44 w-44 rounded-full bg-fuchsia-400/30 blur-[70px] sm:h-56 sm:w-56 sm:blur-[80px]"
         animate={floatOrb(18, 3)}
       />
     </>
@@ -322,11 +324,11 @@ function FloatingBleeds() {
 function MarqueeStrip() {
   const items = [...marqueeItems, ...marqueeItems];
   return (
-    <div className="relative overflow-hidden border-y border-stone-200/80 bg-white py-4">
-      <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-24 bg-gradient-to-r from-white to-transparent" />
-      <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-24 bg-gradient-to-l from-white to-transparent" />
+    <div className="relative max-w-full overflow-x-clip border-y border-stone-200/80 bg-white py-4">
+      <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-16 bg-gradient-to-r from-white to-transparent sm:w-24" />
+      <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-16 bg-gradient-to-l from-white to-transparent sm:w-24" />
       <motion.div
-        className="flex w-max gap-10"
+        className="flex w-max max-w-none gap-10"
         animate={{ x: ['0%', '-50%'] }}
         transition={{ duration: 28, repeat: Infinity, ease: 'linear' }}
       >
@@ -393,13 +395,13 @@ function HeroDashboard() {
 
   return (
     <motion.div
-      className="relative w-full lg:-mr-6 lg:mt-4 xl:-mr-10"
+      className="relative w-full min-w-0 lg:mt-2"
       initial="hidden"
       animate="visible"
       variants={scaleInView}
     >
       <motion.div
-        className="landing-card-shine origin-top-right lg:rotate-[1.5deg]"
+        className="landing-card-shine origin-top-right lg:rotate-[1deg]"
         animate={{ y: [0, -8, 0] }}
         transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut' }}
       >
@@ -551,7 +553,7 @@ export function LandingPage() {
   }, [mouseX, mouseY]);
 
   return (
-    <div className="landing-page relative min-h-screen overflow-x-hidden bg-[#faf9f7] font-landing text-stone-900 antialiased">
+    <div className="landing-page relative min-h-screen overflow-x-clip bg-[#faf9f7] font-landing text-stone-900 antialiased">
       <motion.div
         className="pointer-events-none fixed inset-0 z-0"
         style={{ background: spotlight }}
@@ -571,8 +573,8 @@ export function LandingPage() {
           WebkitBackdropFilter: headerBackdrop,
         }}
       >
-        <div className="mx-auto flex h-[4.5rem] max-w-7xl items-center gap-2 px-4 sm:gap-3 sm:px-5 lg:gap-4 lg:px-10">
-          <Link to="/" className="group flex shrink-0 items-center gap-2">
+        <div className="landing-shell flex h-[4.25rem] items-center gap-2 sm:h-[4.5rem] sm:gap-3 lg:gap-4">
+          <Link to="/" className="group flex min-w-0 shrink-0 items-center gap-2">
             <motion.div
               className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-violet-600 to-orange-500 shadow-md shadow-violet-500/25 sm:h-10 sm:w-10 sm:rounded-2xl sm:shadow-lg"
               whileHover={{ rotate: [0, -6, 6, 0], scale: 1.05 }}
@@ -617,7 +619,17 @@ export function LandingPage() {
             </div>
           </nav>
 
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
+          <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+            <a
+              href={mobileAppDownloadUrl}
+              {...(isDirectAppFileDownload
+                ? { download: 'stayid.apk' as const }
+                : { target: '_blank' as const, rel: 'noopener noreferrer' as const })}
+              className="hidden items-center gap-1.5 rounded-full px-3 py-2 text-sm font-semibold text-stone-600 transition hover:bg-white/50 hover:text-violet-700 md:inline-flex"
+            >
+              <Download size={16} />
+              Download app
+            </a>
             <Link
               to="/login"
               className="hidden rounded-full px-3 py-2 text-sm font-semibold text-stone-600 transition hover:bg-white/50 hover:text-violet-700 md:inline"
@@ -627,14 +639,14 @@ export function LandingPage() {
             <motion.div whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.97 }}>
               <Link
                 to="/signup?plan=growth"
-                className="landing-shimmer-btn inline-block whitespace-nowrap rounded-full px-3.5 py-2.5 text-sm font-bold text-white shadow-lg shadow-violet-500/30 sm:px-5 animate-shimmer-btn"
+                className="landing-shimmer-btn inline-flex items-center justify-center whitespace-nowrap rounded-full px-3.5 py-2 text-sm font-bold text-white shadow-lg shadow-violet-500/30 sm:px-5 sm:py-2.5 animate-shimmer-btn"
               >
                 Get started
               </Link>
             </motion.div>
             <button
               type="button"
-              className="touch-btn rounded-xl border border-stone-200/80 bg-white/70 p-2.5 text-stone-700 md:hidden"
+              className="touch-btn inline-flex h-10 w-10 items-center justify-center rounded-xl border border-stone-200/80 bg-white/70 text-stone-700 md:hidden"
               aria-label={mobileNavOpen ? 'Close menu' : 'Open menu'}
               aria-expanded={mobileNavOpen}
               onClick={() => setMobileNavOpen((open) => !open)}
@@ -653,7 +665,7 @@ export function LandingPage() {
               transition={{ duration: 0.25, ease: landingEase }}
               className="overflow-hidden border-t border-stone-200/60 bg-white/95 backdrop-blur-xl md:hidden"
             >
-              <div className="space-y-1 px-4 py-3">
+              <div className="landing-shell space-y-1 py-3">
                 {navLinks.map((l) => (
                   <button
                     key={l.href}
@@ -662,15 +674,26 @@ export function LandingPage() {
                       scrollTo(l.href);
                       setMobileNavOpen(false);
                     }}
-                    className="touch-btn flex w-full items-center rounded-xl px-4 py-3 text-left text-sm font-semibold text-stone-700 hover:bg-violet-50"
+                    className="touch-btn flex w-full items-center rounded-xl px-3 py-3 text-left text-sm font-semibold text-stone-700 hover:bg-violet-50"
                   >
                     {l.label}
                   </button>
                 ))}
+                <a
+                  href={mobileAppDownloadUrl}
+                  {...(isDirectAppFileDownload
+                    ? { download: 'stayid.apk' as const }
+                    : { target: '_blank' as const, rel: 'noopener noreferrer' as const })}
+                  onClick={() => setMobileNavOpen(false)}
+                  className="touch-btn flex w-full items-center gap-2 rounded-xl px-3 py-3 text-sm font-semibold text-stone-700 hover:bg-violet-50"
+                >
+                  <Download size={16} />
+                  Download app
+                </a>
                 <Link
                   to="/login"
                   onClick={() => setMobileNavOpen(false)}
-                  className="touch-btn flex w-full items-center rounded-xl px-4 py-3 text-sm font-semibold text-stone-700 hover:bg-violet-50"
+                  className="touch-btn flex w-full items-center rounded-xl px-3 py-3 text-sm font-semibold text-stone-700 hover:bg-violet-50"
                 >
                   Sign in
                 </Link>
@@ -680,8 +703,8 @@ export function LandingPage() {
         </AnimatePresence>
       </motion.header>
 
-      {/* Hero */}
-      <section className="landing-grid-pattern relative overflow-hidden bg-[#f8f6f3] px-5 pb-20 pt-[5.75rem] lg:pb-28 lg:pt-24">
+      {/* Hero — full-bleed background, content on shared rail */}
+      <section className="landing-grid-pattern relative overflow-x-clip overflow-y-hidden bg-[#f8f6f3] pb-16 pt-[5.5rem] sm:pb-20 lg:pb-28 lg:pt-24">
         <div
           className="pointer-events-none absolute inset-0 opacity-90"
           style={{
@@ -691,11 +714,11 @@ export function LandingPage() {
         />
         <FloatingBleeds />
 
-        <div className="relative z-10 mx-auto grid max-w-7xl items-center gap-10 px-6 lg:grid-cols-[minmax(0,26rem)_1fr] lg:items-start lg:gap-12 lg:px-10 xl:gap-16">
-          <motion.div variants={heroStagger} initial="hidden" animate="visible">
+        <div className="landing-shell relative z-10 grid min-w-0 items-center gap-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1.15fr)] lg:items-start lg:gap-12 xl:gap-16">
+          <motion.div className="min-w-0" variants={heroStagger} initial="hidden" animate="visible">
             <motion.span
               variants={heroItem}
-              className="inline-flex items-center gap-2 rounded-full border border-violet-200/80 bg-white/90 px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-violet-800 shadow-sm"
+              className="inline-flex max-w-full items-center gap-2 rounded-full border border-violet-200/80 bg-white/90 px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-wider text-violet-800 shadow-sm sm:px-4 sm:text-xs"
             >
               <motion.span
                 animate={{ rotate: [0, 15, -15, 0] }}
@@ -707,7 +730,7 @@ export function LandingPage() {
             </motion.span>
             <motion.h1
               variants={heroItem}
-              className="mt-6 font-landing-display text-4xl font-extrabold leading-[1.08] tracking-tight text-stone-900 sm:text-5xl lg:text-[3.35rem]"
+              className="mt-5 font-landing-display text-[2.15rem] font-extrabold leading-[1.08] tracking-tight text-stone-900 sm:mt-6 sm:text-5xl lg:text-[3.35rem]"
             >
               Run your stays.
               <br />
@@ -715,19 +738,19 @@ export function LandingPage() {
             </motion.h1>
             <motion.p
               variants={heroItem}
-              className="mt-6 max-w-lg text-lg font-medium leading-relaxed text-stone-700"
+              className="mt-5 max-w-xl text-base font-medium leading-relaxed text-stone-700 sm:mt-6 sm:text-lg"
             >
               StayID unifies identity verification, bed-level occupancy, rent collection, and
               operations — the ERP your PG deserved, with a fraud-aware trust layer built in.
             </motion.p>
             <motion.div
               variants={heroItem}
-              className="mt-10 flex flex-col gap-3 sm:flex-row sm:items-center"
+              className="mt-8 flex w-full min-w-0 flex-col gap-3 sm:mt-10 sm:flex-row sm:flex-wrap sm:items-center"
             >
-              <motion.div whileHover={{ scale: 1.03, y: -2 }} whileTap={{ scale: 0.98 }}>
+              <motion.div className="w-full sm:w-auto" whileHover={{ scale: 1.03, y: -2 }} whileTap={{ scale: 0.98 }}>
                 <Link
                   to="/signup?plan=growth"
-                  className="inline-flex items-center justify-center gap-2 rounded-full bg-stone-900 px-7 py-3.5 text-sm font-bold text-white shadow-lg shadow-stone-900/25"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-stone-900 px-7 py-3.5 text-sm font-bold text-white shadow-lg shadow-stone-900/25 sm:w-auto"
                 >
                   Get started
                   <motion.span
@@ -738,10 +761,22 @@ export function LandingPage() {
                   </motion.span>
                 </Link>
               </motion.div>
+              <motion.a
+                href={mobileAppDownloadUrl}
+                {...(isDirectAppFileDownload
+                  ? { download: 'stayid.apk' as const }
+                  : { target: '_blank' as const, rel: 'noopener noreferrer' as const })}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-full border-2 border-violet-300 bg-white px-7 py-3.5 text-sm font-bold text-violet-900 shadow-sm sm:w-auto"
+                whileHover={{ scale: 1.03, borderColor: '#7c3aed', backgroundColor: '#f5f3ff' }}
+                whileTap={{ scale: 0.98 }}
+              >
+                <Download size={18} />
+                Download app
+              </motion.a>
               <motion.button
                 type="button"
                 onClick={() => scrollTo('#pricing')}
-                className="inline-flex items-center justify-center gap-2 rounded-full border-2 border-stone-300 bg-white px-7 py-3.5 text-sm font-bold text-stone-900 shadow-sm"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-full border-2 border-stone-300 bg-white px-7 py-3.5 text-sm font-bold text-stone-900 shadow-sm sm:w-auto"
                 whileHover={{ scale: 1.03, borderColor: '#a78bfa', backgroundColor: '#f5f3ff' }}
                 whileTap={{ scale: 0.98 }}
               >
@@ -760,9 +795,9 @@ export function LandingPage() {
       <MarqueeStrip />
 
       {/* Stats */}
-      <section className="relative border-b border-stone-200 bg-white px-5 py-14">
+      <section className="relative border-b border-stone-200 bg-white py-14">
         <motion.div
-          className="mx-auto grid max-w-6xl grid-cols-2 gap-8 md:grid-cols-4 lg:px-8"
+          className="landing-shell grid grid-cols-2 gap-8 md:grid-cols-4"
           variants={staggerSection}
           initial="hidden"
           whileInView="visible"
@@ -792,8 +827,8 @@ export function LandingPage() {
       </section>
 
       {/* Features */}
-      <Section id="features" className="scroll-mt-24 px-6 py-20 lg:px-10 lg:py-28">
-        <div className="mx-auto max-w-7xl">
+      <Section id="features" className="scroll-mt-24 py-20 lg:py-28">
+        <div className="landing-shell">
           <div className="lg:grid lg:grid-cols-[minmax(0,20rem)_1fr] lg:gap-14 xl:grid-cols-[minmax(0,22rem)_1fr] xl:gap-20">
             <motion.aside
               className="lg:sticky lg:top-28 lg:self-start"
@@ -852,7 +887,7 @@ export function LandingPage() {
                         transition={springSnappy}
                         className={`group flex gap-4 py-6 sm:gap-5 sm:py-7 ${
                           'highlight' in f && f.highlight
-                            ? 'relative -mx-4 rounded-2xl border border-violet-200/80 bg-gradient-to-r from-violet-50/90 via-white to-indigo-50/50 px-4 sm:-mx-5 sm:px-5'
+                            ? 'relative rounded-2xl border border-violet-200/80 bg-gradient-to-r from-violet-50/90 via-white to-indigo-50/50 px-3 sm:px-5'
                             : ''
                         }`}
                       >
@@ -897,10 +932,10 @@ export function LandingPage() {
       {/* How it works */}
       <Section
         id="how-it-works"
-        className="relative scroll-mt-24 overflow-hidden border-y border-stone-800 bg-stone-900 px-5 py-20 text-white lg:py-28"
+        className="relative scroll-mt-24 overflow-x-clip overflow-y-hidden border-y border-stone-800 bg-stone-900 py-20 text-white lg:py-28"
       >
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-violet-900/20 via-transparent to-pink-900/10" />
-        <div className="relative mx-auto max-w-6xl lg:px-8">
+        <div className="landing-shell relative">
           <motion.div variants={fadeUpView} className="max-w-xl">
             <p className="text-sm font-bold uppercase tracking-widest text-orange-400">Workflow</p>
             <h2 className="mt-3 font-landing-display text-3xl font-extrabold sm:text-4xl">
@@ -934,8 +969,8 @@ export function LandingPage() {
       </Section>
 
       {/* Testimonials */}
-      <section className="px-5 py-20">
-        <div className="mx-auto max-w-6xl lg:px-8">
+      <section className="py-20">
+        <div className="landing-shell">
           <motion.div
             className="grid gap-8 md:grid-cols-2"
             variants={staggerSection}
@@ -979,8 +1014,8 @@ export function LandingPage() {
       </section>
 
       {/* Pricing */}
-      <Section id="pricing" className="scroll-mt-24 bg-mesh-landing px-5 py-20 lg:py-28">
-        <div className="mx-auto max-w-6xl lg:px-8">
+      <Section id="pricing" className="scroll-mt-24 bg-mesh-landing py-20 lg:py-28">
+        <div className="landing-shell">
           <motion.div className="mx-auto max-w-2xl text-center" variants={fadeUpView}>
             <p className="text-sm font-bold uppercase tracking-widest text-violet-600">Pricing</p>
             <h2 className="mt-3 font-landing-display text-3xl font-extrabold tracking-tight text-stone-900 sm:text-4xl">
@@ -1128,8 +1163,9 @@ export function LandingPage() {
       </Section>
 
       {/* FAQ */}
-      <Section id="faq" className="scroll-mt-24 px-5 py-20">
-        <div className="mx-auto max-w-3xl lg:px-8">
+      <Section id="faq" className="scroll-mt-24 py-20">
+        <div className="landing-shell">
+          <div className="mx-auto max-w-3xl">
           <motion.h2
             className="text-center font-landing-display text-3xl font-extrabold text-stone-900"
             variants={fadeUpView}
@@ -1177,18 +1213,20 @@ export function LandingPage() {
               </motion.div>
             ))}
           </motion.div>
+          </div>
         </div>
       </Section>
 
       {/* CTA */}
-      <section className="px-6 pb-16 pt-4 lg:px-10">
-        <motion.div
-          className="relative mx-auto max-w-7xl overflow-hidden rounded-3xl border border-stone-200/90 bg-[#f8f6f3] shadow-[0_28px_64px_-28px_rgba(109,40,217,0.22)]"
-          initial={{ opacity: 0, y: 24 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={viewport}
-          transition={{ duration: 0.55, ease: landingEase }}
-        >
+      <section className="pb-16 pt-4">
+        <div className="landing-shell">
+          <motion.div
+            className="relative overflow-hidden rounded-3xl border border-stone-200/90 bg-[#f8f6f3] shadow-[0_28px_64px_-28px_rgba(109,40,217,0.22)]"
+            initial={{ opacity: 0, y: 24 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={viewport}
+            transition={{ duration: 0.55, ease: landingEase }}
+          >
           <div
             className="pointer-events-none absolute inset-0 opacity-90"
             aria-hidden
@@ -1229,6 +1267,18 @@ export function LandingPage() {
                   <ArrowRight size={16} />
                 </Link>
               </motion.div>
+              <motion.a
+                href={mobileAppDownloadUrl}
+                {...(isDirectAppFileDownload
+                  ? { download: 'stayid.apk' as const }
+                  : { target: '_blank' as const, rel: 'noopener noreferrer' as const })}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-violet-300/80 bg-white/80 px-8 py-3.5 text-sm font-semibold text-violet-900 backdrop-blur-sm transition hover:border-violet-400 hover:bg-white sm:w-auto lg:min-w-[11rem]"
+                whileHover={{ scale: 1.03 }}
+                whileTap={{ scale: 0.98 }}
+              >
+                <Download size={16} />
+                Download app
+              </motion.a>
               <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.98 }}>
                 <button
                   type="button"
@@ -1246,32 +1296,146 @@ export function LandingPage() {
             aria-hidden
           />
         </motion.div>
+        </div>
       </section>
 
       {/* Footer */}
       <motion.footer
-        className="border-t border-stone-200 bg-white px-6 py-10 lg:px-10"
+        className="relative border-t border-white/10 bg-[#0c0c0c] py-14 text-stone-400 sm:py-16"
         initial={{ opacity: 0 }}
         whileInView={{ opacity: 1 }}
         viewport={viewport}
       >
-        <div className="mx-auto flex max-w-7xl flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-violet-600 to-orange-500 text-sm font-bold text-white">
-              S
+        <div
+          className="pointer-events-none absolute inset-0 opacity-[0.35]"
+          aria-hidden
+          style={{
+            backgroundImage:
+              'radial-gradient(circle at 1px 1px, rgba(255,255,255,0.08) 1px, transparent 0)',
+            backgroundSize: '28px 28px',
+            maskImage: 'linear-gradient(to bottom, black 0%, transparent 70%)',
+          }}
+        />
+        <div className="landing-shell relative">
+          <div className="grid gap-12 sm:grid-cols-2 sm:gap-16 lg:grid-cols-[minmax(0,1fr)_auto_auto] lg:gap-24">
+            <div className="max-w-sm">
+              <Link to="/" className="inline-flex items-center gap-2">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-violet-600 to-orange-500 text-sm font-bold text-white">
+                  S
+                </div>
+                <span className="font-landing-display text-lg font-bold text-white">StayID</span>
+              </Link>
+              <p className="mt-4 text-sm font-medium leading-relaxed text-stone-500">
+                PG & hostel operating system — identity, beds, rent, and trust in one dashboard.
+              </p>
             </div>
-            <span className="font-landing-display font-bold text-stone-900">StayID</span>
+
+            <div>
+              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-stone-500">
+                Product
+              </p>
+              <ul className="mt-5 space-y-3.5 text-[15px] font-medium text-stone-300">
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => scrollTo('#features')}
+                    className="transition hover:text-white"
+                  >
+                    Features
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => scrollTo('#pricing')}
+                    className="transition hover:text-white"
+                  >
+                    Pricing
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => scrollTo('#how-it-works')}
+                    className="transition hover:text-white"
+                  >
+                    How it works
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => scrollTo('#faq')}
+                    className="transition hover:text-white"
+                  >
+                    FAQ
+                  </button>
+                </li>
+                <li>
+                  <a
+                    href={mobileAppDownloadUrl}
+                    {...(isDirectAppFileDownload
+                      ? { download: 'stayid.apk' as const }
+                      : { target: '_blank' as const, rel: 'noopener noreferrer' as const })}
+                    className="transition hover:text-white"
+                  >
+                    Download app
+                  </a>
+                </li>
+              </ul>
+            </div>
+
+            <div>
+              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-stone-500">
+                Company
+              </p>
+              <ul className="mt-5 space-y-3.5 text-[15px] font-medium text-stone-300">
+                <li>
+                  <button type="button" onClick={openSales} className="transition hover:text-white">
+                    Contact
+                  </button>
+                </li>
+                <li>
+                  <Link to="/login" className="transition hover:text-white">
+                    Sign in
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/privacy" className="transition hover:text-white">
+                    Privacy
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/terms" className="transition hover:text-white">
+                    Terms
+                  </Link>
+                </li>
+              </ul>
+            </div>
           </div>
-          <p className="text-sm text-stone-500 sm:text-center">
-            © {new Date().getFullYear()} StayID · PG & hostel operations
-          </p>
-          <div className="flex gap-6 text-sm font-medium text-stone-600 sm:justify-end">
-            <button type="button" onClick={() => scrollTo('#pricing')} className="hover:text-violet-700">
-              Pricing
-            </button>
-            <Link to="/login" className="hover:text-violet-700">
-              Sign in
-            </Link>
+
+          <div className="mt-14 flex flex-col gap-4 border-t border-white/10 pt-6 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-sm text-stone-600">
+              © {new Date().getFullYear()} StayID · PG & hostel operations
+            </p>
+            <div className="flex gap-6 text-sm font-medium text-stone-500">
+              <a
+                href="https://twitter.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="transition hover:text-stone-300"
+              >
+                Twitter
+              </a>
+              <a
+                href="https://www.linkedin.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="transition hover:text-stone-300"
+              >
+                LinkedIn
+              </a>
+            </div>
           </div>
         </div>
       </motion.footer>

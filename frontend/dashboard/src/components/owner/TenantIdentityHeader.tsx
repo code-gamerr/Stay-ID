@@ -1,15 +1,21 @@
 import { CheckCircle2, Eye, EyeOff } from 'lucide-react';
 import { useState } from 'react';
 import type { TenantProfileView } from '../../types/tenantProfile';
+import { tenantPhotoUrl } from '../../lib/tenant-photo-url';
 import { Badge } from '../ui/Badge';
 
 export function TenantIdentityHeader({ profile, compact }: { profile: TenantProfileView; compact?: boolean }) {
   const [showAadhaar, setShowAadhaar] = useState(false);
+  const photoSrc = tenantPhotoUrl(profile.profilePhotoUrl);
 
   return (
     <div className="flex flex-col gap-4 rounded-xl border border-line bg-white p-5 shadow-panel md:flex-row md:items-start">
-      <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-brand-soft text-2xl font-semibold text-brand">
-        {profile.fullName.charAt(0)}
+      <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand-soft text-2xl font-semibold text-brand">
+        {photoSrc ? (
+          <img src={photoSrc} alt="" className="h-full w-full object-cover" />
+        ) : (
+          profile.fullName.charAt(0)
+        )}
       </div>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
@@ -50,6 +56,24 @@ export function TenantIdentityHeader({ profile, compact }: { profile: TenantProf
             <p className="font-medium">{profile.gender}</p>
           </div>
         </div>
+        {(profile.currentProperty !== '—' || profile.stayStatus === 'ACTIVE') && (
+          <div className="mt-4 rounded-xl border border-brand/20 bg-brand-soft/40 p-4">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-brand">Current accommodation</p>
+            <p className="mt-1 text-base font-semibold text-ink">{profile.currentProperty}</p>
+            <p className="text-sm text-ink-muted">
+              {[
+                profile.currentPropertyType,
+                profile.currentRoom !== '—' ? profile.currentRoom : null,
+                profile.currentPropertyLocation,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </p>
+            {profile.checkInDate !== '—' && (
+              <p className="mt-1 text-xs text-ink-muted">Check-in {profile.checkInDate}</p>
+            )}
+          </div>
+        )}
         {!compact && (
           <div className="mt-4 flex flex-wrap gap-3">
             <MetricPill label="Trust Score" value={`${profile.trustScore} / 100`} />

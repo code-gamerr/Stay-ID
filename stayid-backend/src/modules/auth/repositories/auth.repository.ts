@@ -22,6 +22,15 @@ export class AuthRepository {
   }
 
   async getPermissionsForUser(authUserId: string): Promise<string[]> {
+    const subOwner = await this.prisma.subOwner.findUnique({
+      where: { authUserId },
+    });
+    if (subOwner?.isActive) {
+      const auth = await this.prisma.usersAuth.findUnique({ where: { authUserId } });
+      if (auth?.isActive) return subOwner.permissionKeys;
+      return [];
+    }
+
     const rows = await this.prisma.userRole.findMany({
       where: { authUserId },
       include: { role: { include: { permissions: { include: { permission: true } } } } },

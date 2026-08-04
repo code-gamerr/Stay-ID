@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from '@nestjs/common';
 import { CurrentUser } from '../../auth/decorators/current-user.decorator';
 import { Permissions } from '../../auth/decorators/permissions.decorator';
 import { AuthUser } from '../../../shared/types/auth-user';
@@ -41,8 +41,12 @@ export class PropertyController {
 
   @Get(':propertyId/rooms')
   @Permissions('property:manage')
-  rooms(@Param('propertyId') propertyId: string, @CurrentUser() user: AuthUser) {
-    return this.properties.listRooms(propertyId, user);
+  rooms(
+    @Param('propertyId') propertyId: string,
+    @Query('checkinUserId') checkinUserId: string | undefined,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.properties.listRooms(propertyId, user, checkinUserId);
   }
 
   @Post(':propertyId/rooms')

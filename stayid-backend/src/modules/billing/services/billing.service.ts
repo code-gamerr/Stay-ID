@@ -98,7 +98,7 @@ export class BillingService {
   }
 
   async createRefund(dto: CreateRefundDto, user: AuthUser) {
-    const stay = await this.assertStay(dto.stayId, user);
+    await this.assertStay(dto.stayId, user);
     const deposit = await this.prisma.deposit.findUnique({ where: { stayId: dto.stayId } });
     const refund = await this.prisma.refund.create({
       data: {

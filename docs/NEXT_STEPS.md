@@ -55,14 +55,7 @@ If nothing listens on **3000**, the API crashed—read the `[api]` lines in the 
 
 ## 4. Sign in
 
-Use **Platform admin** on the login page.
-
-Credentials: **`docs/DEV_CREDENTIALS.md`**
-
-| Role | Email | Password |
-| --- | --- | --- |
-| Admin | `admin.dev@stayid-temp.local` | `3VZT6yQnj3!A!cL@` |
-| PG owner (demo) | `owner.dev@stayid-temp.local` | `RuJ6YqcRPMU7$zcW` |
+Use **Platform admin** / owner logins from **`docs/DEV_CREDENTIALS.md`** (passwords come from your local `.env` `SEED_*` values — never commit real passwords).
 
 - Admin login: http://localhost:5173/login?intent=admin  
 - Owner login: http://localhost:5173/login?intent=owner  

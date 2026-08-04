@@ -31,6 +31,13 @@ export function OwnerSettingsPage() {
   const [pincode, setPincode] = useState('');
   const [timezone, setTimezone] = useState('Asia/Kolkata');
   const [locale, setLocale] = useState('en-IN');
+  const [rentCutoffDay, setRentCutoffDay] = useState('5');
+  const [lateFeePercent, setLateFeePercent] = useState('0');
+  const [lateFeeFixed, setLateFeeFixed] = useState('0');
+  const [notifyCheckin, setNotifyCheckin] = useState(true);
+  const [notifyCheckout, setNotifyCheckout] = useState(true);
+  const [notifyPaymentOverdue, setNotifyPaymentOverdue] = useState(true);
+  const [notifyFraud, setNotifyFraud] = useState(true);
   const [pin, setPin] = useState('');
   const [confirmPin, setConfirmPin] = useState('');
   const [pinMessage, setPinMessage] = useState<string>();
@@ -49,6 +56,13 @@ export function OwnerSettingsPage() {
     setPincode(data.pincode ?? '');
     setTimezone(data.settings?.timezone ?? 'Asia/Kolkata');
     setLocale(data.settings?.locale ?? 'en-IN');
+    setRentCutoffDay(String(data.settings?.rentSettlementCutoffDay ?? 5));
+    setLateFeePercent(String(data.settings?.lateFeePercent ?? 0));
+    setLateFeeFixed(String(data.settings?.lateFeeFixed ?? 0));
+    setNotifyCheckin(data.settings?.notifyCheckin ?? true);
+    setNotifyCheckout(data.settings?.notifyCheckout ?? true);
+    setNotifyPaymentOverdue(data.settings?.notifyPaymentOverdue ?? true);
+    setNotifyFraud(data.settings?.notifyFraud ?? true);
   }, [data]);
 
   const saveProfile = useMutation({
@@ -57,7 +71,18 @@ export function OwnerSettingsPage() {
   });
 
   const saveSettings = useMutation({
-    mutationFn: () => updateOwnerSettings({ timezone, locale }),
+    mutationFn: () =>
+      updateOwnerSettings({
+        timezone,
+        locale,
+        rentSettlementCutoffDay: Number(rentCutoffDay) || 5,
+        lateFeePercent: Number(lateFeePercent) || 0,
+        lateFeeFixed: Number(lateFeeFixed) || 0,
+        notifyCheckin,
+        notifyCheckout,
+        notifyPaymentOverdue,
+        notifyFraud,
+      }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['owner-profile'] }),
   });
 
@@ -112,6 +137,32 @@ export function OwnerSettingsPage() {
             <div className="grid gap-3 sm:grid-cols-2 pt-2">
               <Input label="Timezone" value={timezone} onChange={(e) => setTimezone(e.target.value)} />
               <Input label="Locale" value={locale} onChange={(e) => setLocale(e.target.value)} />
+              <Input
+                label="Rent waived if checkout by day"
+                type="number"
+                min={1}
+                max={28}
+                value={rentCutoffDay}
+                onChange={(e) => setRentCutoffDay(e.target.value)}
+                hint="Monthly rent is not charged at checkout on or before this day of the month."
+              />
+              <Input
+                label="Late fee (%)"
+                type="number"
+                min={0}
+                max={100}
+                value={lateFeePercent}
+                onChange={(e) => setLateFeePercent(e.target.value)}
+                hint="Applied to each overdue pending payment line."
+              />
+              <Input
+                label="Late fee fixed (₹)"
+                type="number"
+                min={0}
+                value={lateFeeFixed}
+                onChange={(e) => setLateFeeFixed(e.target.value)}
+                hint="Added per overdue line, on top of the percentage."
+              />
               <div className="sm:col-span-2 flex justify-end">
                 <Button onClick={() => saveSettings.mutate()} disabled={saveSettings.isPending}>
                   {saveSettings.isPending ? 'Saving…' : 'Save preferences'}
@@ -119,12 +170,35 @@ export function OwnerSettingsPage() {
               </div>
             </div>
           </Card>
+          <Card className="space-y-4">
+            <h3 className="text-sm font-bold text-ink">Notification preferences</h3>
+            <p className="text-sm text-ink-muted">
+              Choose which events should trigger owner alerts (delivery depends on your automation setup).
+            </p>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {[
+                ['Check-in confirmation', notifyCheckin, setNotifyCheckin],
+                ['Check-out confirmation', notifyCheckout, setNotifyCheckout],
+                ['Rent due / overdue reminders', notifyPaymentOverdue, setNotifyPaymentOverdue],
+                ['Fraud alerts', notifyFraud, setNotifyFraud],
+              ].map(([label, value, setter]) => (
+                <label key={String(label)} className="flex items-center gap-2 rounded-xl border border-line px-3 py-2.5 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(value)}
+                    onChange={(e) => (setter as (v: boolean) => void)(e.target.checked)}
+                  />
+                  {label as string}
+                </label>
+              ))}
+            </div>
+          </Card>
           <Card className="space-y-4 p-6">
             <h3 className="text-sm font-bold text-ink">Quick sign-in PIN</h3>
             <p className="text-sm text-ink-muted">
               {ownerPinSet
-                ? 'Change your 4–6 digit PIN. You stay signed in until you use Logout.'
-                : 'Set a PIN for faster sign-in next time (optional if you already set one at login).'}
+                ? 'Change your 6-digit PIN (no repeats or sequences like 123456). Logout ends the session.'
+                : 'Set a 6-digit PIN for faster sign-in (avoid 000000, 123456, etc.).'}
             </p>
             <div className="grid gap-3 sm:grid-cols-2">
               <Input
@@ -132,14 +206,14 @@ export function OwnerSettingsPage() {
                 inputMode="numeric"
                 maxLength={6}
                 value={pin}
-                onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))}
+                onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
               />
               <Input
                 label="Confirm PIN"
                 inputMode="numeric"
                 maxLength={6}
                 value={confirmPin}
-                onChange={(e) => setConfirmPin(e.target.value.replace(/\D/g, ''))}
+                onChange={(e) => setConfirmPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
               />
             </div>
             {pinMessage && (
@@ -149,7 +223,7 @@ export function OwnerSettingsPage() {
             )}
             <div className="flex justify-end">
               <Button
-                disabled={savePin.isPending || pin.length < 4 || pin !== confirmPin}
+                disabled={savePin.isPending || pin.length !== 6 || pin !== confirmPin}
                 onClick={() => savePin.mutate()}
               >
                 {savePin.isPending ? 'Saving…' : 'Save PIN'}

@@ -3,9 +3,11 @@ import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AppConfigModule } from './config/config.module';
 import { PrismaModule } from './database/prisma.module';
+import { MediaModule } from './shared/media/media.module';
 import { MonitoringModule } from './monitoring/monitoring.module';
 import { QueueModule } from './queue/queue.module';
 import { AuditModule as SharedAuditModule } from './shared/audit/audit.module';
+import { NotificationDispatchModule } from './shared/notifications/notification-dispatch.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { IdentityModule } from './modules/identity/identity.module';
 import { PropertyModule } from './modules/property/property.module';
@@ -19,6 +21,7 @@ import { AutomationModule } from './modules/automation/automation.module';
 import { CommunicationModule } from './modules/communication/communication.module';
 import { AuditModule } from './modules/audit/audit.module';
 import { SignupModule } from './modules/signup/signup.module';
+import { TenantModule } from './modules/tenant/tenant.module';
 import { HealthController } from './api-gateway/routes/health.controller';
 import { JwtAuthGuard } from './modules/auth/guards/jwt-auth.guard';
 import { RoleGuard } from './modules/auth/guards/role.guard';
@@ -28,6 +31,8 @@ import { RoleGuard } from './modules/auth/guards/role.guard';
     AppConfigModule,
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 120 }]),
     PrismaModule,
+    MediaModule,
+    NotificationDispatchModule,
     SharedAuditModule,
     MonitoringModule,
     QueueModule,
@@ -44,6 +49,7 @@ import { RoleGuard } from './modules/auth/guards/role.guard';
     CommunicationModule,
     AuditModule,
     SignupModule,
+    TenantModule,
   ],
   controllers: [HealthController],
   providers: [

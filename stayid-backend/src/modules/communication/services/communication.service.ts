@@ -20,14 +20,44 @@ export class CommunicationService {
     });
   }
 
-  createAnnouncement(body: { title: string; body: string; propertyId?: string }, user: AuthUser) {
-    return this.prisma.announcement.create({
+  async createAnnouncement(body: { title: string; body: string; propertyId?: string }, user: AuthUser) {
+    const ownerId = this.ownerId(user);
+    const announcement = await this.prisma.announcement.create({
       data: {
-        ownerId: this.ownerId(user),
+        ownerId,
         propertyId: body.propertyId,
-        title: body.title,
-        body: body.body,
+        title: body.title.trim(),
+        body: body.body.trim(),
       },
     });
+
+    const activeTenants = await this.prisma.stay.findMany({
+      where: {
+        status: { in: ['ACTIVE', 'CHECKOUT_PENDING'] },
+        property: {
+          ownerId,
+          ...(body.propertyId ? { propertyId: body.propertyId } : {}),
+        },
+      },
+      select: { userId: true },
+      distinct: ['userId'],
+    });
+
+    if (activeTenants.length > 0) {
+      await this.prisma.tenantInAppNotification.createMany({
+        data: activeTenants.map((t) => ({
+          userId: t.userId,
+          title: announcement.title,
+          body: announcement.body,
+          payload: {
+            type: 'announcement',
+            announcementId: announcement.announcementId,
+            propertyId: announcement.propertyId,
+          },
+        })),
+      });
+    }
+
+    return announcement;
   }
 }

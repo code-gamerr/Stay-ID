@@ -7,6 +7,7 @@ import { AuthService } from './services/auth.service';
 import { JwtTokenService } from './services/jwt.service';
 import { AuthRepository } from './repositories/auth.repository';
 import { JwtStrategy } from './strategies/jwt.strategy';
+import { DeviceTrustService } from './services/device-trust.service';
 
 @Module({
   imports: [
@@ -20,7 +21,7 @@ import { JwtStrategy } from './strategies/jwt.strategy';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, JwtTokenService, AuthRepository, JwtStrategy],
-  exports: [AuthRepository],
+  providers: [AuthService, JwtTokenService, AuthRepository, JwtStrategy, DeviceTrustService],
+  exports: [AuthRepository, DeviceTrustService, AuthService],
 })
 export class AuthModule {}

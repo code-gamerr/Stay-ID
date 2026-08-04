@@ -13,6 +13,10 @@ const PERMISSIONS = [
   ['threat:investigate', 'Investigate fraud platform-wide'],
   ['audit:read', 'Read audit logs'],
   ['admin:owners', 'Provision and manage PG owner accounts'],
+  ['tenant:read', 'Read own stay and profile'],
+  ['tenant:write', 'Update own tenant profile'],
+  ['tenant:pay', 'View and pay own rent'],
+  ['tenant:complaint', 'Raise and view own complaints'],
 ] as const;
 
 const OWNER_PERMISSION_KEYS = [
@@ -29,6 +33,13 @@ const ADMIN_PERMISSION_KEYS = [
   'threat:investigate',
   'audit:read',
   'identity:read',
+] as const;
+
+const TENANT_PERMISSION_KEYS = [
+  'tenant:read',
+  'tenant:write',
+  'tenant:pay',
+  'tenant:complaint',
 ] as const;
 
 const AMENITIES = [
@@ -57,7 +68,7 @@ async function assignPermissions(roleId: string, keys: readonly string[]) {
   }
 }
 
-async function main() {
+async function seedPlatformCatalog() {
   for (const [permissionKey, description] of PERMISSIONS) {
     await prisma.permission.upsert({
       where: { permissionKey },
@@ -78,13 +89,81 @@ async function main() {
     update: { displayName: 'Platform Administrator' },
   });
 
+  const subOwnerRole = await prisma.role.upsert({
+    where: { roleKey: 'SUB_OWNER' },
+    create: { roleKey: 'SUB_OWNER', displayName: 'PG Sub-owner (delegated access)' },
+    update: { displayName: 'PG Sub-owner (delegated access)' },
+  });
+
+  const tenantRole = await prisma.role.upsert({
+    where: { roleKey: 'TENANT' },
+    create: { roleKey: 'TENANT', displayName: 'PG Tenant / Student' },
+    update: { displayName: 'PG Tenant / Student' },
+  });
+
   await assignPermissions(ownerRole.roleId, OWNER_PERMISSION_KEYS);
   await assignPermissions(adminRole.roleId, ADMIN_PERMISSION_KEYS);
+  await assignPermissions(subOwnerRole.roleId, []);
+  await assignPermissions(tenantRole.roleId, TENANT_PERMISSION_KEYS);
 
-  const adminEmail = process.env.SEED_ADMIN_EMAIL ?? 'admin@stayid.app';
-  const adminPassword = process.env.SEED_ADMIN_PASSWORD ?? 'Admin123!change-me';
+  for (const [planKey, displayName, monthlyInr, maxProperties, maxBeds, description] of [
+    ['STARTER', 'Starter', 999, 2, 50, 'Single property operators'],
+    ['GROWTH', 'Growth', 2499, 10, 500, 'Multi-property PG chains'],
+  ] as const) {
+    await prisma.subscriptionPlanConfig.upsert({
+      where: { planKey },
+      create: {
+        planKey,
+        displayName,
+        monthlyInr,
+        annualDiscountPercent: 20,
+        maxProperties,
+        maxBeds,
+        description,
+        isActive: true,
+      },
+      update: { displayName, monthlyInr, maxProperties, maxBeds, description },
+    });
+  }
+
+  for (const [key, label, category] of AMENITIES) {
+    await prisma.amenityCatalog.upsert({
+      where: { key },
+      create: { key, label, category },
+      update: { label, category, isActive: true },
+    });
+  }
+
+  const COMPLAINT_CATEGORIES = [
+    ['NOISE', 'Noise complaint', 'General'],
+    ['CLEANLINESS', 'Cleanliness', 'Maintenance'],
+    ['WATER', 'Water supply', 'Utilities'],
+    ['ELECTRICITY', 'Power / electricity', 'Utilities'],
+    ['MAINTENANCE', 'Room maintenance', 'Maintenance'],
+    ['BEHAVIOR', 'Tenant behavior', 'Conduct'],
+  ] as const;
+
+  for (const [key, label, description] of COMPLAINT_CATEGORIES) {
+    await prisma.complaintCategory.upsert({
+      where: { key },
+      create: { key, label, description },
+      update: { label, description, isActive: true },
+    });
+  }
+
+  return { ownerRole, adminRole };
+}
+
+async function seedAdminAccount(adminRoleId: string) {
+  const adminEmail = process.env.SEED_ADMIN_EMAIL?.trim();
+  const adminPassword = process.env.SEED_ADMIN_PASSWORD?.trim();
+  if (!adminEmail || !adminPassword) {
+    // eslint-disable-next-line no-console
+    console.log('  Skipping admin account (set SEED_ADMIN_EMAIL + SEED_ADMIN_PASSWORD to bootstrap).');
+    return;
+  }
+
   const adminHash = await bcrypt.hash(adminPassword, 12);
-
   const adminAuth = await prisma.usersAuth.upsert({
     where: { email: adminEmail },
     create: { email: adminEmail, passwordHash: adminHash, isActive: true },
@@ -92,14 +171,19 @@ async function main() {
   });
 
   const adminUserRole = await prisma.userRole.findFirst({
-    where: { authUserId: adminAuth.authUserId, roleId: adminRole.roleId },
+    where: { authUserId: adminAuth.authUserId, roleId: adminRoleId },
   });
   if (!adminUserRole) {
     await prisma.userRole.create({
-      data: { authUserId: adminAuth.authUserId, roleId: adminRole.roleId },
+      data: { authUserId: adminAuth.authUserId, roleId: adminRoleId },
     });
   }
 
+  // eslint-disable-next-line no-console
+  console.log(`  Admin account ready: ${adminEmail}`);
+}
+
+async function seedDemoOwner(ownerRoleId: string) {
   const demoOwnerPassword = process.env.SEED_OWNER_PASSWORD ?? 'password123';
   const demoHash = await bcrypt.hash(demoOwnerPassword, 12);
   const demoEmail = process.env.SEED_OWNER_EMAIL ?? 'owner@sunrise.pg';
@@ -134,11 +218,11 @@ async function main() {
   });
 
   const ownerUserRole = await prisma.userRole.findFirst({
-    where: { authUserId: ownerAuth.authUserId, roleId: ownerRole.roleId },
+    where: { authUserId: ownerAuth.authUserId, roleId: ownerRoleId },
   });
   if (!ownerUserRole) {
     await prisma.userRole.create({
-      data: { authUserId: ownerAuth.authUserId, roleId: ownerRole.roleId },
+      data: { authUserId: ownerAuth.authUserId, roleId: ownerRoleId },
     });
   }
 
@@ -160,37 +244,34 @@ async function main() {
     });
   }
 
-  for (const [key, label, category] of AMENITIES) {
-    await prisma.amenityCatalog.upsert({
-      where: { key },
-      create: { key, label, category },
-      update: { label, category, isActive: true },
-    });
-  }
+  // eslint-disable-next-line no-console
+  console.log(`  Demo owner (local only): ${demoEmail}`);
+}
 
-  const COMPLAINT_CATEGORIES = [
-    ['NOISE', 'Noise complaint', 'General'],
-    ['CLEANLINESS', 'Cleanliness', 'Maintenance'],
-    ['WATER', 'Water supply', 'Utilities'],
-    ['ELECTRICITY', 'Power / electricity', 'Utilities'],
-    ['MAINTENANCE', 'Room maintenance', 'Maintenance'],
-    ['BEHAVIOR', 'Tenant behavior', 'Conduct'],
-  ] as const;
+function shouldSeedDemoOwner(): boolean {
+  if (process.env.SEED_DEMO_ACCOUNTS === 'true') return true;
+  if (process.env.SEED_DEMO_ACCOUNTS === 'false') return false;
+  return process.env.NODE_ENV !== 'production';
+}
 
-  for (const [key, label, description] of COMPLAINT_CATEGORIES) {
-    await prisma.complaintCategory.upsert({
-      where: { key },
-      create: { key, label, description },
-      update: { label, description, isActive: true },
-    });
+async function main() {
+  // eslint-disable-next-line no-console
+  console.log('Seeding platform catalog…');
+  const { ownerRole, adminRole } = await seedPlatformCatalog();
+
+  await seedAdminAccount(adminRole.roleId);
+
+  if (shouldSeedDemoOwner()) {
+    // eslint-disable-next-line no-console
+    console.log('Seeding demo owner (development)…');
+    await seedDemoOwner(ownerRole.roleId);
+  } else {
+    // eslint-disable-next-line no-console
+    console.log('Skipping demo owner (production — use owner signup or admin provisioning).');
   }
 
   // eslint-disable-next-line no-console
   console.log('Seed complete.');
-  // eslint-disable-next-line no-console
-  console.log(`  Admin: ${adminEmail} / ${adminPassword}`);
-  // eslint-disable-next-line no-console
-  console.log(`  Demo owner: ${demoEmail} / ${demoOwnerPassword}`);
 }
 
 main()

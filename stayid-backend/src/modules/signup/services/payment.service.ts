@@ -94,6 +94,85 @@ export class PaymentService implements OnModuleInit {
     }
   }
 
+  async createUpiQr(params: {
+    amountPaise: number;
+    description: string;
+    notes?: Record<string, string>;
+  }): Promise<{ qrCodeId: string; imageUrl: string | null; mock: boolean }> {
+    if (params.amountPaise < 100) {
+      throw new BadRequestException('Payment amount must be at least ₹1');
+    }
+
+    if (this.mode() === 'mock') {
+      return {
+        qrCodeId: `mock_qr_${Date.now()}`,
+        imageUrl: null,
+        mock: true,
+      };
+    }
+
+    this.assertRazorpayReady();
+    try {
+      const qr = await this.getClient().qrCode.create({
+        type: 'upi_qr',
+        name: params.description.slice(0, 50) || 'StayID Check-in',
+        usage: 'single_use',
+        fixed_amount: true,
+        payment_amount: params.amountPaise,
+        description: params.description.slice(0, 255),
+        notes: params.notes,
+      });
+
+      return {
+        qrCodeId: qr.id,
+        imageUrl: qr.image_url ?? null,
+        mock: false,
+      };
+    } catch (err) {
+      this.logger.warn(
+        `Razorpay UPI QR failed — falling back to mock QR: ${err instanceof Error ? err.message : String(err)}`,
+      );
+      return {
+        qrCodeId: `mock_qr_${Date.now()}`,
+        imageUrl: null,
+        mock: true,
+      };
+    }
+  }
+
+  async fetchUpiQr(qrCodeId: string) {
+    if (qrCodeId.startsWith('mock_qr_')) {
+      return {
+        id: qrCodeId,
+        status: 'active' as const,
+        payment_amount: 0,
+        payments_amount_received: 0,
+        payments_count_received: 0,
+        mock: true,
+      };
+    }
+
+    this.assertRazorpayReady();
+    const qr = await this.getClient().qrCode.fetch(qrCodeId);
+    return {
+      id: qr.id,
+      status: qr.status as 'active' | 'closed',
+      payment_amount: Number(qr.payment_amount ?? 0),
+      payments_amount_received: Number(qr.payments_amount_received ?? 0),
+      payments_count_received: Number(qr.payments_count_received ?? 0),
+      mock: false,
+    };
+  }
+
+  getPublicPaymentConfig() {
+    const mode = this.mode();
+    return {
+      payment_mode: mode,
+      razorpay_key_id: mode === 'razorpay' ? this.razorpayKeyId() : null,
+      razorpay_configured: this.hasRazorpayKeys(),
+    };
+  }
+
   private getClient(): Razorpay {
     if (!this.client) {
       const key_id = this.config.get<string>('RAZORPAY_KEY_ID')!;

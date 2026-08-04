@@ -1,8 +1,8 @@
 import { IsIn, IsString, MaxLength, MinLength } from 'class-validator';
 
 export class UploadDocumentDto {
-  @IsIn(['AADHAAR', 'PAN', 'OTHER'])
-  documentType!: 'AADHAAR' | 'PAN' | 'OTHER';
+  @IsIn(['AADHAAR', 'PAN', 'PROFILE_PHOTO', 'OTHER'])
+  documentType!: 'AADHAAR' | 'PAN' | 'PROFILE_PHOTO' | 'OTHER';
 
   @IsString()
   @MinLength(1)

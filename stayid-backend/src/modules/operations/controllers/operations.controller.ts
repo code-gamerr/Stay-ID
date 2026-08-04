@@ -21,6 +21,12 @@ export class OperationsController {
     return this.ops.listComplaints(user, propertyId);
   }
 
+  @Get('complaints/open-count')
+  @Permissions('property:manage')
+  countOpenComplaints(@CurrentUser() user: AuthUser) {
+    return this.ops.countOpenComplaints(user);
+  }
+
   @Post('complaints')
   @Permissions('property:manage')
   createComplaint(@Body() dto: CreateComplaintDto, @CurrentUser() user: AuthUser) {

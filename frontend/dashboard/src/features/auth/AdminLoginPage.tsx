@@ -51,7 +51,6 @@ export function AdminLoginPage() {
       }
       setSession({
         accessToken: data.accessToken,
-        refreshToken: data.refreshToken,
         role: 'ADMIN',
         roles,
         email: data.email,

@@ -1,25 +1,46 @@
 import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { PageHeader } from '../../../components/layout/PageHeader';
 import { Card } from '../../../components/ui/Card';
 import { EmptyState } from '../../../components/ui/EmptyState';
-import { fetchStays } from '../../../api/queries';
+import { fetchProperties, fetchStays } from '../../../api/queries';
 import { Badge } from '../../../components/ui/Badge';
 
 export function OwnerPendingCheckinsPage() {
+  const [propertyId, setPropertyId] = useState('');
+  const properties = useQuery({ queryKey: ['properties'], queryFn: fetchProperties });
   const { data: stays = [], isLoading } = useQuery({
-    queryKey: ['pending-checkins'],
-    queryFn: () => fetchStays({ status: 'RESERVED' }),
+    queryKey: ['pending-checkins', propertyId],
+    queryFn: () =>
+      fetchStays({
+        status: 'RESERVED',
+        propertyId: propertyId || undefined,
+      }),
   });
+
+  const filtered = stays;
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <PageHeader title="Pending check-ins" description="Stays in RESERVED status awaiting check-in." />
+      <select
+        value={propertyId}
+        onChange={(e) => setPropertyId(e.target.value)}
+        className="w-full max-w-md rounded-xl border border-line bg-white px-3 py-2 text-sm"
+      >
+        <option value="">All properties</option>
+        {properties.data?.map((p) => (
+          <option key={p.propertyId} value={p.propertyId}>
+            {p.propertyName}
+          </option>
+        ))}
+      </select>
       {isLoading && <p className="text-sm text-ink-muted">Loading…</p>}
-      {!isLoading && stays.length === 0 && (
+      {!isLoading && filtered.length === 0 && (
         <EmptyState title="No pending check-ins" description="Reserved stays will show here." />
       )}
-      {stays.map((s) => (
+      {filtered.map((s) => (
         <Card key={s.stay_id}>
           <p className="font-semibold text-ink">{s.full_name}</p>
           <p className="text-xs text-ink-muted">

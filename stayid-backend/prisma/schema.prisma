@@ -1,5 +1,6 @@
 generator client {
-  provider = "prisma-client-js"
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "debian-openssl-3.0.x"]
 }
 
 datasource db {
@@ -58,8 +59,52 @@ model UsersAuth {
   updatedAt       DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
   sessions        Session[]
   userRoles       UserRole[]
+  subOwner        SubOwner?
+  trustedDevices  TrustedDevice[]
+  deviceVerifications DeviceVerification[]
 
   @@map("users_auth")
+  @@schema("auth")
+}
+
+enum DeviceVerificationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  EXPIRED
+
+  @@schema("auth")
+}
+
+model TrustedDevice {
+  deviceId     String    @id @default(dbgenerated("gen_random_uuid()")) @map("device_id") @db.Uuid
+  authUserId   String    @map("auth_user_id") @db.Uuid
+  fingerprint  String    @map("fingerprint")
+  deviceLabel  String?   @map("device_label")
+  trustedAt    DateTime  @default(now()) @map("trusted_at") @db.Timestamptz(6)
+  lastSeenAt   DateTime  @default(now()) @map("last_seen_at") @db.Timestamptz(6)
+  user         UsersAuth @relation(fields: [authUserId], references: [authUserId], onDelete: Cascade)
+
+  @@unique([authUserId, fingerprint], map: "uq_trusted_devices_user_fp")
+  @@map("trusted_devices")
+  @@schema("auth")
+}
+
+model DeviceVerification {
+  verificationId String                   @id @default(dbgenerated("gen_random_uuid()")) @map("verification_id") @db.Uuid
+  authUserId     String                   @map("auth_user_id") @db.Uuid
+  fingerprint    String                   @map("fingerprint")
+  deviceLabel    String?                  @map("device_label")
+  ipAddress      String?                  @map("ip_address")
+  status         DeviceVerificationStatus @default(PENDING)
+  requestedAt    DateTime                 @default(now()) @map("requested_at") @db.Timestamptz(6)
+  expiresAt      DateTime                 @map("expires_at") @db.Timestamptz(6)
+  resolvedAt     DateTime?                @map("resolved_at") @db.Timestamptz(6)
+  resolvedBy     String?                  @map("resolved_by") @db.Uuid
+  user           UsersAuth                @relation(fields: [authUserId], references: [authUserId], onDelete: Cascade)
+
+  @@index([authUserId, status], map: "idx_device_verifications_user_status")
+  @@map("device_verifications")
   @@schema("auth")
 }
 
@@ -88,6 +133,33 @@ model Session {
   user             UsersAuth @relation(fields: [authUserId], references: [authUserId], onDelete: Cascade)
 
   @@map("sessions")
+  @@schema("auth")
+}
+
+model TenantInvite {
+  inviteId            String    @id @default(dbgenerated("gen_random_uuid()")) @map("invite_id") @db.Uuid
+  identityUserId      String    @map("identity_user_id") @db.Uuid
+  tokenHash           String    @unique @map("token_hash") @db.Char(64)
+  createdByAuthUserId String?   @map("created_by_auth_user_id") @db.Uuid
+  expiresAt           DateTime  @map("expires_at") @db.Timestamptz(6)
+  acceptedAt          DateTime? @map("accepted_at") @db.Timestamptz(6)
+  createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([identityUserId], map: "idx_tenant_invites_user")
+  @@map("tenant_invites")
+  @@schema("auth")
+}
+
+model TenantOtpChallenge {
+  challengeId String    @id @default(dbgenerated("gen_random_uuid()")) @map("challenge_id") @db.Uuid
+  phone       String    @db.Citext
+  codeHash    String    @map("code_hash")
+  expiresAt   DateTime  @map("expires_at") @db.Timestamptz(6)
+  consumedAt  DateTime? @map("consumed_at") @db.Timestamptz(6)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([phone, expiresAt], map: "idx_tenant_otp_phone")
+  @@map("tenant_otp_challenges")
   @@schema("auth")
 }
 
@@ -272,8 +344,28 @@ model Owner {
   announcements        Announcement[]
   notificationTemplates NotificationTemplate[]
   signups              OwnerSignup[]
+  subOwners            SubOwner[]
 
   @@map("owners")
+  @@schema("property")
+}
+
+model SubOwner {
+  subOwnerId      String   @id @default(dbgenerated("gen_random_uuid()")) @map("sub_owner_id") @db.Uuid
+  ownerId         String   @map("owner_id") @db.Uuid
+  authUserId      String   @unique @map("auth_user_id") @db.Uuid
+  fullName        String   @map("full_name")
+  navKeys         String[] @map("nav_keys")
+  permissionKeys  String[] @map("permission_keys")
+  propertyIds     String[] @default([]) @map("property_ids")
+  isActive        Boolean  @default(true) @map("is_active")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  owner           Owner    @relation(fields: [ownerId], references: [ownerId], onDelete: Cascade)
+  auth            UsersAuth @relation(fields: [authUserId], references: [authUserId], onDelete: Cascade)
+
+  @@index([ownerId], map: "idx_sub_owners_owner")
+  @@map("sub_owners")
   @@schema("property")
 }
 
@@ -283,6 +375,12 @@ model OwnerSettings {
   notifyCheckout        Boolean  @default(true) @map("notify_checkout")
   notifyPaymentOverdue  Boolean  @default(true) @map("notify_payment_overdue")
   notifyFraud           Boolean  @default(true) @map("notify_fraud")
+  /** Rent is waived at checkout when leaving on or before this day of the month (local). */
+  rentSettlementCutoffDay Int      @default(5) @map("rent_settlement_cutoff_day")
+  /** Percent of overdue pending balance charged as late fee (per payment line). */
+  lateFeePercent        Decimal  @default(0) @map("late_fee_percent") @db.Decimal(5, 2)
+  /** Fixed late fee (₹) added per overdue payment line with a balance. */
+  lateFeeFixed          Decimal  @default(0) @map("late_fee_fixed") @db.Decimal(12, 2)
   timezone              String?  @default("Asia/Kolkata")
   locale                String?  @default("en-IN")
   createdAt             DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -293,19 +391,28 @@ model OwnerSettings {
   @@schema("property")
 }
 
+enum PropertyApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+
+  @@schema("property")
+}
+
 model Property {
-  propertyId   String       @id @default(dbgenerated("gen_random_uuid()")) @map("property_id") @db.Uuid
-  ownerId      String       @map("owner_id") @db.Uuid
-  propertyName String       @map("property_name")
-  propertyType PropertyType @map("property_type")
-  address      String
-  city         String
-  state        String
-  pincode      String
-  totalRooms   Int          @default(0) @map("total_rooms")
-  isActive     Boolean      @default(true) @map("is_active")
-  createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt    DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  propertyId     String                 @id @default(dbgenerated("gen_random_uuid()")) @map("property_id") @db.Uuid
+  ownerId        String                 @map("owner_id") @db.Uuid
+  propertyName   String                 @map("property_name")
+  propertyType   PropertyType           @map("property_type")
+  address        String
+  city           String
+  state          String
+  pincode        String
+  totalRooms     Int                    @default(0) @map("total_rooms")
+  isActive       Boolean                @default(true) @map("is_active")
+  approvalStatus PropertyApprovalStatus @default(APPROVED) @map("approval_status")
+  createdAt      DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime               @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
   owner        Owner        @relation(fields: [ownerId], references: [ownerId])
   rooms        Room[]
   stays        Stay[]
@@ -381,9 +488,10 @@ enum BedStatus {
 model Bed {
   bedId      String    @id @default(dbgenerated("gen_random_uuid()")) @map("bed_id") @db.Uuid
   roomId     String    @map("room_id") @db.Uuid
-  bedLabel   String    @map("bed_label")
-  status     BedStatus @default(AVAILABLE)
-  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  bedLabel        String    @map("bed_label")
+  status          BedStatus @default(AVAILABLE)
+  bedRentOverride Decimal?  @map("bed_rent_override") @db.Decimal(12, 2)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt  DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
   room       Room      @relation(fields: [roomId], references: [roomId], onDelete: Cascade)
   stays      Stay[]
@@ -461,6 +569,8 @@ model Stay {
   payments              Payment[]
   deposit               Deposit?
   feedback              CoTenantFeedback[]
+  ownerFeedback         StayOwnerFeedback?
+  checkoutFeedback      PropertyCheckoutFeedback?
   rentInvoices          RentInvoice[]
   tokenAmounts          TokenAmount[]
   refunds               Refund[]
@@ -476,6 +586,7 @@ model Payment {
   paymentId   String    @id @default(dbgenerated("gen_random_uuid()")) @map("payment_id") @db.Uuid
   stayId      String    @map("stay_id") @db.Uuid
   amount      Decimal   @db.Decimal(12, 2)
+  paidAmount  Decimal   @default(0) @map("paid_amount") @db.Decimal(12, 2)
   currency    String    @default("INR") @db.Char(3)
   paymentType String    @map("payment_type")
   status      String
@@ -500,6 +611,41 @@ model Deposit {
   stay       Stay      @relation(fields: [stayId], references: [stayId], onDelete: Cascade)
 
   @@map("deposits")
+  @@schema("stay")
+}
+
+model StayOwnerFeedback {
+  feedbackId String   @id @default(dbgenerated("gen_random_uuid()")) @map("feedback_id") @db.Uuid
+  stayId     String   @unique @map("stay_id") @db.Uuid
+  ownerId    String   @map("owner_id") @db.Uuid
+  rating     Int
+  comments   String
+  tags       String[] @default([])
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  stay       Stay     @relation(fields: [stayId], references: [stayId], onDelete: Cascade)
+
+  @@index([ownerId], map: "idx_stay_owner_feedback_owner")
+  @@map("stay_owner_feedback")
+  @@schema("stay")
+}
+
+model PropertyCheckoutFeedback {
+  feedbackId           String   @id @default(dbgenerated("gen_random_uuid()")) @map("feedback_id") @db.Uuid
+  stayId               String   @unique @map("stay_id") @db.Uuid
+  userId               String   @map("user_id") @db.Uuid
+  ownerId              String   @map("owner_id") @db.Uuid
+  propertyId           String   @map("property_id") @db.Uuid
+  overallRating        Int      @map("overall_rating")
+  cleanlinessRating    Int      @map("cleanliness_rating")
+  managementRating     Int      @map("management_rating")
+  wouldRecommendRating Int      @map("would_recommend_rating")
+  comments             String?
+  createdAt            DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  stay                 Stay     @relation(fields: [stayId], references: [stayId], onDelete: Cascade)
+
+  @@index([propertyId, createdAt(sort: Desc)], map: "idx_property_checkout_feedback_property")
+  @@index([ownerId], map: "idx_property_checkout_feedback_owner")
+  @@map("property_checkout_feedback")
   @@schema("stay")
 }
 
@@ -820,6 +966,7 @@ model Complaint {
   stay          Stay?           @relation(fields: [stayId], references: [stayId], onDelete: SetNull)
   updates       ComplaintUpdate[]
   escalations   EscalationLog[]
+  propertyHouseFeedback PropertyHouseFeedback?
 
   @@index([ownerId, status], map: "idx_complaints_owner_status")
   @@index([propertyId], map: "idx_complaints_property")
@@ -838,6 +985,25 @@ model ComplaintUpdate {
   complaint   Complaint @relation(fields: [complaintId], references: [complaintId], onDelete: Cascade)
 
   @@map("complaint_updates")
+  @@schema("operations")
+}
+
+model PropertyHouseFeedback {
+  feedbackId  String   @id @default(dbgenerated("gen_random_uuid()")) @map("feedback_id") @db.Uuid
+  complaintId String   @unique @map("complaint_id") @db.Uuid
+  userId      String   @map("user_id") @db.Uuid
+  ownerId     String   @map("owner_id") @db.Uuid
+  propertyId  String   @map("property_id") @db.Uuid
+  stayId      String?  @map("stay_id") @db.Uuid
+  rating      Int
+  comments    String
+  tags        String[] @default([])
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  complaint   Complaint @relation(fields: [complaintId], references: [complaintId], onDelete: Cascade)
+
+  @@index([ownerId, createdAt(sort: Desc)], map: "idx_property_house_feedback_owner")
+  @@index([propertyId], map: "idx_property_house_feedback_property")
+  @@map("property_house_feedback")
   @@schema("operations")
 }
 
@@ -871,6 +1037,45 @@ model EscalationLog {
   complaint    Complaint @relation(fields: [complaintId], references: [complaintId], onDelete: Cascade)
 
   @@map("escalation_logs")
+  @@schema("operations")
+}
+
+enum PlatformSupportCategory {
+  GENERAL
+  REPORT_PG
+  PAYMENT_DISPUTE
+  DEPOSIT_DISPUTE
+  APPEAL
+
+  @@schema("operations")
+}
+
+enum PlatformSupportStatus {
+  OPEN
+  IN_REVIEW
+  RESOLVED
+  CLOSED
+
+  @@schema("operations")
+}
+
+model PlatformSupportCase {
+  caseId      String                  @id @default(dbgenerated("gen_random_uuid()")) @map("case_id") @db.Uuid
+  userId      String                  @map("user_id") @db.Uuid
+  ownerId     String?                 @map("owner_id") @db.Uuid
+  propertyId  String?                 @map("property_id") @db.Uuid
+  stayId      String?                 @map("stay_id") @db.Uuid
+  category    PlatformSupportCategory
+  title       String
+  description String
+  status      PlatformSupportStatus   @default(OPEN)
+  adminNotes  String?                 @map("admin_notes")
+  createdAt   DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime                @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([userId, createdAt(sort: Desc)], map: "idx_platform_support_user")
+  @@index([status], map: "idx_platform_support_status")
+  @@map("platform_support_cases")
   @@schema("operations")
 }
 
@@ -1010,6 +1215,34 @@ model Announcement {
   @@schema("communication")
 }
 
+model TenantInAppNotification {
+  notificationId String    @id @default(dbgenerated("gen_random_uuid()")) @map("notification_id") @db.Uuid
+  userId         String    @map("user_id") @db.Uuid
+  title          String
+  body           String
+  payload        Json      @default("{}")
+  readAt         DateTime? @map("read_at") @db.Timestamptz(6)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([userId, createdAt(sort: Desc)], map: "idx_tenant_notifications_user")
+  @@map("tenant_in_app_notifications")
+  @@schema("communication")
+}
+
+model OwnerInAppNotification {
+  notificationId String    @id @default(dbgenerated("gen_random_uuid()")) @map("notification_id") @db.Uuid
+  ownerId        String    @map("owner_id") @db.Uuid
+  title          String
+  body           String
+  payload        Json      @default("{}")
+  readAt         DateTime? @map("read_at") @db.Timestamptz(6)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([ownerId, createdAt(sort: Desc)], map: "idx_owner_notifications_owner")
+  @@map("owner_in_app_notifications")
+  @@schema("communication")
+}
+
 model Message {
   messageId   String   @id @default(dbgenerated("gen_random_uuid()")) @map("message_id") @db.Uuid
   ownerId     String   @map("owner_id") @db.Uuid
@@ -1119,6 +1352,22 @@ enum SignupStatus {
   FAILED
   CANCELLED
 
+  @@schema("public")
+}
+
+model SubscriptionPlanConfig {
+  planKey               String   @id @map("plan_key")
+  displayName           String   @map("display_name")
+  monthlyInr            Int      @map("monthly_inr")
+  annualDiscountPercent Int      @default(20) @map("annual_discount_percent")
+  maxProperties         Int?     @map("max_properties")
+  maxBeds               Int?     @map("max_beds")
+  description           String?
+  isActive              Boolean  @default(true) @map("is_active")
+  createdAt             DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("subscription_plan_configs")
   @@schema("public")
 }
 

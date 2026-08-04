@@ -22,6 +22,38 @@ export class AadhaarCrypto {
     return Buffer.concat([iv, tag, encrypted]).toString('base64');
   }
 
+  decrypt(encryptedBase64: string): string {
+    const buf = Buffer.from(encryptedBase64, 'base64');
+    const iv = buf.subarray(0, 12);
+    const tag = buf.subarray(12, 28);
+    const encrypted = buf.subarray(28);
+    const key = this.getKey();
+    const decipher = createDecipheriv('aes-256-gcm', key, iv);
+    decipher.setAuthTag(tag);
+    return Buffer.concat([decipher.update(encrypted), decipher.final()]).toString('utf8');
+  }
+
+  mask(aadhaar: string): string {
+    const digits = aadhaar.replace(/\D/g, '');
+    if (digits.length < 4) return 'XXXX XXXX ****';
+    return `XXXX XXXX ${digits.slice(-4)}`;
+  }
+
+  /** 12-digit Aadhaar grouped as XXXX XXXX XXXX for display. */
+  formatDisplay(aadhaar: string): string {
+    const digits = aadhaar.replace(/\D/g, '');
+    if (digits.length !== 12) return digits;
+    return `${digits.slice(0, 4)} ${digits.slice(4, 8)} ${digits.slice(8)}`;
+  }
+
+  decryptForDisplay(encryptedBase64: string): string | null {
+    try {
+      return this.formatDisplay(this.decrypt(encryptedBase64));
+    } catch {
+      return null;
+    }
+  }
+
   private normalize(aadhaar: string): string {
     const digits = aadhaar.replace(/\D/g, '');
     if (!/^[0-9]{12}$/.test(digits)) throw new Error('Aadhaar must be 12 digits');

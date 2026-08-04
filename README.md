@@ -135,6 +135,7 @@ Stay-ID/
 │   └── src/modules/        # auth, identity, property, stay, signup, admin, threat, …
 ├── frontend/dashboard/     # React app (landing, owner, admin)
 │   └── src/features/
+├── mobile/                 # Expo React Native tenant app (separate from web workspaces)
 └── docs/                   # Architecture, production, integrations
 ```
 
@@ -410,15 +411,21 @@ Runs Jest unit tests in `stayid-backend`. Add integration/e2e tests as the proje
 
 ## Production deployment
 
+```bash
+npm run build:prod   # API + dashboard → stayid-backend/public/web
+NODE_ENV=production npm run start:prod
+```
+
 High-level checklist:
 
-1. Set `NODE_ENV=production` and strong secrets (`JWT_SECRET`, Aadhaar keys, `SIGNUP_CREDENTIAL_SECRET`).
-2. Restrict `CORS_ORIGIN` to your production dashboard origin.
-3. `npm run build` at repo root.
+1. Set `NODE_ENV=production` and strong secrets (see [`docs/PRODUCTION.md`](docs/PRODUCTION.md)).
+2. Restrict `CORS_ORIGIN` to your production front-end origins.
+3. Build with `npm run build:prod` (sets `VITE_API_URL` in `.env` before building).
 4. Apply schema: `npx prisma db push` or migrations against production DB.
 5. Run seed **once** for admin bootstrap, then rotate passwords.
-6. Serve API behind HTTPS; serve `frontend/dashboard/dist` via CDN or reverse proxy.
-7. Disable or protect `/api/docs` in production.
+6. Start API: `npm run start:prod` (entry: `stayid-backend/dist/main.js`).
+7. Optionally `SERVE_WEB=true` to serve dashboard from API; otherwise use CDN/nginx for `frontend/dashboard/dist`.
+8. Disable or protect `/api/docs` in production.
 
 Full checklist: [`docs/PRODUCTION.md`](docs/PRODUCTION.md)
 

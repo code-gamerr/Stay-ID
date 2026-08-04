@@ -15,9 +15,22 @@ export class OperationsRepository {
   listComplaints(ownerId: string, propertyId?: string) {
     return this.prisma.complaint.findMany({
       where: { ownerId, ...(propertyId ? { propertyId } : {}) },
-      include: { category: true },
+      include: {
+        category: true,
+        property: { select: { propertyName: true } },
+        stay: { include: { room: { select: { roomNumber: true } } } },
+      },
       orderBy: { createdAt: 'desc' },
       take: 100,
+    });
+  }
+
+  countOpenComplaints(ownerId: string) {
+    return this.prisma.complaint.count({
+      where: {
+        ownerId,
+        status: { in: ['OPEN', 'ASSIGNED', 'IN_PROGRESS'] },
+      },
     });
   }
 
@@ -45,6 +58,24 @@ export class OperationsRepository {
         priority: data.priority ?? 'MEDIUM',
       },
       include: { category: true },
+    });
+  }
+
+  findComplaintForOwner(complaintId: string, ownerId: string) {
+    return this.prisma.complaint.findFirst({
+      where: { complaintId, ownerId },
+      include: { category: true },
+    });
+  }
+
+  findComplaintWithDetails(complaintId: string, ownerId: string) {
+    return this.prisma.complaint.findFirst({
+      where: { complaintId, ownerId },
+      include: {
+        category: true,
+        property: { select: { propertyName: true } },
+        stay: { include: { room: { select: { roomNumber: true } } } },
+      },
     });
   }
 

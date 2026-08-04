@@ -8,12 +8,13 @@ import { Input } from '../../components/ui/Input';
 import { api } from '../../lib/api';
 import { ensureAccessToken } from '../../lib/auth-session';
 import { getApiErrorMessage } from '../../lib/register-tenant';
+import { logoutSession } from '../../lib/logout';
 import { useSessionStore } from '../../store/session';
 import { floatOrb, heroItem, heroStagger, landingEase } from '../marketing/landing-motion';
 
 type AuthResponse = {
   accessToken: string;
-  refreshToken: string;
+  refreshToken?: string;
   email?: string;
   roles?: string[];
   ownerId?: string | null;
@@ -24,7 +25,6 @@ function applyOwnerSession(data: AuthResponse) {
   const roles = data.roles ?? [];
   useSessionStore.getState().setSession({
     accessToken: data.accessToken,
-    refreshToken: data.refreshToken,
     role: 'OWNER',
     roles,
     email: data.email,
@@ -56,13 +56,11 @@ export function LoginPage() {
 
   useEffect(() => {
     if (searchParams.get('logout') === '1') {
-      const refresh = useSessionStore.getState().refreshToken;
-      if (refresh) {
-        void api.post('/auth/logout', { refreshToken: refresh }).catch(() => undefined);
-      }
-      clearSession();
-      setBooting(false);
-      setMode('password');
+      void logoutSession().finally(() => {
+        clearSession();
+        setBooting(false);
+        setMode('password');
+      });
       return;
     }
 
@@ -138,6 +136,10 @@ export function LoginPage() {
       setError('PINs do not match');
       return;
     }
+    if (!/^\d{6}$/.test(newPin)) {
+      setError('PIN must be exactly 6 digits');
+      return;
+    }
     setLoading(true);
     setError(undefined);
     try {
@@ -197,24 +199,26 @@ export function LoginPage() {
                 <p className="text-sm font-semibold">Create your quick sign-in PIN</p>
               </div>
               <p className="text-sm text-stone-600">
-                Use 4–6 digits. Next time you can sign in with PIN — you stay signed in until you
-                log out.
+                Use a 6-digit PIN that is not a repeat or sequence (e.g. avoid 000000 or 123456). You
+                stay signed in until you log out.
               </p>
               <Input
                 label="PIN"
                 inputMode="numeric"
                 maxLength={6}
+                minLength={6}
                 required
                 value={newPin}
-                onChange={(e) => setNewPin(e.target.value.replace(/\D/g, ''))}
+                onChange={(e) => setNewPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
               />
               <Input
                 label="Confirm PIN"
                 inputMode="numeric"
                 maxLength={6}
+                minLength={6}
                 required
                 value={confirmPin}
-                onChange={(e) => setConfirmPin(e.target.value.replace(/\D/g, ''))}
+                onChange={(e) => setConfirmPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
               />
               {error && (
                 <p className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800">

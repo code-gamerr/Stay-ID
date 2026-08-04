@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { PageHeader } from '../../../components/layout/PageHeader';
+import { PropertyContextPicker } from '../../../components/owner/PropertyContextPicker';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { Card } from '../../../components/ui/Card';
 import { Button } from '../../../components/ui/Button';
@@ -10,19 +11,25 @@ import {
   fetchPropertyAmenities,
   upsertPropertyAmenities,
 } from '../../../api/queries';
+import { useSessionStore } from '../../../store/session';
 
 export function OwnerAmenitiesPage() {
   const queryClient = useQueryClient();
-  const [propertyId, setPropertyId] = useState('');
+  const sessionPropertyId = useSessionStore((s) => s.selectedPropertyId);
   const [draft, setDraft] = useState<Record<string, { isAvailable: boolean; isPaid: boolean; notes?: string }>>({});
   const properties = useQuery({ queryKey: ['properties'], queryFn: fetchProperties });
-  const selectedPropertyId = propertyId || properties.data?.[0]?.propertyId || '';
+  const selectedPropertyId = sessionPropertyId || properties.data?.[0]?.propertyId || '';
   const catalog = useQuery({ queryKey: ['amenities-catalog'], queryFn: fetchAmenitiesCatalog });
   const propertyAmenities = useQuery({
     queryKey: ['property-amenities', selectedPropertyId],
     queryFn: () => fetchPropertyAmenities(selectedPropertyId),
     enabled: Boolean(selectedPropertyId),
   });
+
+  useEffect(() => {
+    setDraft({});
+  }, [selectedPropertyId]);
+
   const merged = useMemo(() => {
     const map = new Map(propertyAmenities.data?.map((row) => [row.amenityId, row]));
     return (catalog.data ?? []).map((item) => {
@@ -60,19 +67,11 @@ export function OwnerAmenitiesPage() {
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <PageHeader title="Amenities" description="Configure amenities property-wise for tenant visibility." />
-      {properties.data && properties.data.length > 0 && (
-        <select
-          className="rounded-xl border border-line px-3 py-2 text-sm"
-          value={selectedPropertyId}
-          onChange={(e) => setPropertyId(e.target.value)}
-        >
-          {properties.data.map((p) => (
-            <option value={p.propertyId} key={p.propertyId}>
-              {p.propertyName}
-            </option>
-          ))}
-        </select>
-      )}
+      {properties.data && properties.data.length > 0 ? (
+        <div className="max-w-md">
+          <PropertyContextPicker />
+        </div>
+      ) : null}
       {!properties.isLoading && !properties.data?.length && (
         <EmptyState title="No properties" description="Create a property first to manage amenities." />
       )}
@@ -90,9 +89,13 @@ export function OwnerAmenitiesPage() {
                     variant={a.isAvailable ? 'primary' : 'secondary'}
                     size="sm"
                     onClick={() =>
-                      setDraft((prev) => ({
-                        ...prev,
-                        [a.amenityId]: { ...prev[a.amenityId], isAvailable: !a.isAvailable, isPaid: a.isPaid, notes: a.notes },
+                      setDraft((d) => ({
+                        ...d,
+                        [a.amenityId]: {
+                          isAvailable: !a.isAvailable,
+                          isPaid: a.isPaid,
+                          notes: a.notes,
+                        },
                       }))
                     }
                   >
@@ -102,23 +105,25 @@ export function OwnerAmenitiesPage() {
                     variant={a.isPaid ? 'primary' : 'secondary'}
                     size="sm"
                     onClick={() =>
-                      setDraft((prev) => ({
-                        ...prev,
-                        [a.amenityId]: { ...prev[a.amenityId], isAvailable: a.isAvailable, isPaid: !a.isPaid, notes: a.notes },
+                      setDraft((d) => ({
+                        ...d,
+                        [a.amenityId]: {
+                          isAvailable: a.isAvailable,
+                          isPaid: !a.isPaid,
+                          notes: a.notes,
+                        },
                       }))
                     }
                   >
-                    {a.isPaid ? 'Paid' : 'Included'}
+                    {a.isPaid ? 'Paid' : 'Free'}
                   </Button>
                 </div>
               </div>
             ))}
           </div>
-          <div className="flex justify-end">
-            <Button onClick={() => save.mutate()} disabled={save.isPending}>
-              {save.isPending ? 'Saving…' : 'Save amenities'}
-            </Button>
-          </div>
+          <Button onClick={() => save.mutate()} disabled={save.isPending || !selectedPropertyId}>
+            Save amenities
+          </Button>
         </Card>
       )}
     </div>

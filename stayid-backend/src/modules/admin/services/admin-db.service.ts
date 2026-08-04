@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable } from '@nestjs/common';
 import { ADMIN_DB_TABLES } from '../admin-db.tables';
 import { AdminDbRepository } from '../repositories/admin-db.repository';
 
@@ -6,7 +6,14 @@ import { AdminDbRepository } from '../repositories/admin-db.repository';
 export class AdminDbService {
   constructor(private readonly repo: AdminDbRepository) {}
 
+  private assertBrowserEnabled() {
+    if (process.env.NODE_ENV === 'production' && process.env.ADMIN_DB_BROWSER_ENABLED !== 'true') {
+      throw new ForbiddenException('Database browser is disabled in production');
+    }
+  }
+
   listTables() {
+    this.assertBrowserEnabled();
     return Object.entries(ADMIN_DB_TABLES).map(([key, config]) => ({
       key,
       label: config.label,
@@ -15,6 +22,7 @@ export class AdminDbService {
   }
 
   async browseTable(tableKey: string, search: string | undefined, page: number, limit: number) {
+    this.assertBrowserEnabled();
     const config = ADMIN_DB_TABLES[tableKey];
     if (!config) {
       throw new BadRequestException(`Unknown table: ${tableKey}`);

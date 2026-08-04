@@ -1,14 +1,21 @@
-import { useState } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Bell, Home, LogOut, Menu, X, Sparkles } from 'lucide-react';
+import { Home, LogOut, Menu, X } from 'lucide-react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { fetchAuthMe, fetchProperties } from '../../api/queries';
+import { fetchAuthMe, fetchOpenComplaintsCount, fetchOwnerDeviceVerifications, fetchProperties } from '../../api/queries';
+import { OwnerNotificationBell } from '../../components/owner/OwnerNotificationBell';
+import { PropertySelectModal } from '../../components/owner/PropertySelectModal';
 import { logoutSession } from '../../lib/logout';
 import { ownerPageTitle } from '../../lib/page-title';
+import {
+  filterOwnerNavSections,
+  firstAllowedOwnerPath,
+  isOwnerPathAllowed,
+} from '../../lib/owner-nav-access';
 import { useSessionStore } from '../../store/session';
 import { cn } from '../../lib/cn';
-import { ownerNavSections } from '../../features/owner/config/navigation';
+import { isOwnerNavItemActive, ownerNavSections } from '../../features/owner/config/navigation';
 import { OwnerMobileNav } from './OwnerMobileNav';
 import { AnimatedOutlet } from '../motion/AnimatedOutlet';
 import { ease, slideSidebar } from '../motion/motion';
@@ -25,16 +32,87 @@ function PageTitle() {
   );
 }
 
-function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
+function NavItemLink({
+  item,
+  onNavigate,
+  pathname,
+}: {
+  item: (typeof ownerNavSections)[number]['items'][number];
+  onNavigate?: () => void;
+  pathname: string;
+}) {
+  const active = isOwnerNavItemActive(item, pathname);
+  return (
+    <li>
+      <NavLink
+        to={item.to}
+        end={item.end}
+        onClick={onNavigate}
+        className={cn(
+          'group relative flex items-center justify-between rounded-xl px-3 py-2.5 text-sm transition-all duration-200',
+          active
+            ? 'bg-white/10 font-semibold text-white shadow-inner'
+            : 'text-slate-300 hover:bg-white/5 hover:text-white',
+        )}
+      >
+        {() => (
+          <>
+            {active && (
+              <motion.span
+                layoutId="owner-nav-indicator"
+                className="absolute inset-0 rounded-xl bg-gradient-to-r from-brand/40 to-teal-500/20 ring-1 ring-white/10"
+                transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+              />
+            )}
+            <span className="relative flex items-center gap-2">{item.label}</span>
+            {item.badge != null && (
+              <span className="relative rounded-full bg-brand px-2 py-0.5 text-[10px] font-bold text-white shadow-glow shadow-brand-glow">
+                {item.badge}
+              </span>
+            )}
+          </>
+        )}
+      </NavLink>
+    </li>
+  );
+}
+
+function SidebarNav({
+  onNavigate,
+  sections,
+}: {
+  onNavigate?: () => void;
+  sections: typeof ownerNavSections;
+}) {
+  const { pathname } = useLocation();
+  const primaryItems = sections.filter((s) => s.primary).flatMap((s) => s.items);
+  const hubSections = sections.filter((s) => !s.primary);
+
   return (
     <nav className="sidebar-scroll flex-1 overflow-y-auto px-3 py-4">
-      {ownerNavSections.map((section, si) => (
+      {primaryItems.length > 0 && (
         <motion.div
-          key={section.title ?? 'root'}
           className="mb-5"
           initial={{ opacity: 0, x: -8 }}
           animate={{ opacity: 1, x: 0 }}
-          transition={{ delay: si * 0.05, ease }}
+          transition={{ ease }}
+        >
+          <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-widest text-slate-500">Main</p>
+          <ul className="space-y-0.5">
+            {primaryItems.map((item) => (
+              <NavItemLink key={item.to} item={item} onNavigate={onNavigate} pathname={pathname} />
+            ))}
+          </ul>
+          <div className="mx-3 mt-4 border-t border-white/10" />
+        </motion.div>
+      )}
+      {hubSections.map((section, si) => (
+        <motion.div
+          key={section.title ?? `hub-${si}`}
+          className="mb-5"
+          initial={{ opacity: 0, x: -8 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ delay: si * 0.04, ease }}
         >
           {section.title && (
             <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-widest text-slate-400">
@@ -43,46 +121,7 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
           )}
           <ul className="space-y-0.5">
             {section.items.map((item) => (
-              <li key={item.to}>
-                <NavLink
-                  to={item.to}
-                  end={item.end}
-                  onClick={onNavigate}
-                  className={({ isActive }) =>
-                    cn(
-                      'group relative flex items-center justify-between rounded-xl px-3 py-2.5 text-sm transition-all duration-200',
-                      isActive
-                        ? 'bg-white/10 font-semibold text-white shadow-inner'
-                        : 'text-slate-300 hover:bg-white/5 hover:text-white',
-                    )
-                  }
-                >
-                  {({ isActive }) => (
-                    <>
-                      {isActive && (
-                        <motion.span
-                          layoutId="owner-nav-indicator"
-                          className="absolute inset-0 rounded-xl bg-gradient-to-r from-brand/40 to-teal-500/20 ring-1 ring-white/10"
-                          transition={{ type: 'spring', stiffness: 380, damping: 30 }}
-                        />
-                      )}
-                      <span className="relative flex items-center gap-2">
-                        {item.label}
-                        {'planned' in item && item.planned && (
-                          <span className="rounded bg-white/10 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-slate-400">
-                            Soon
-                          </span>
-                        )}
-                      </span>
-                      {item.badge != null && (
-                        <span className="relative rounded-full bg-brand px-2 py-0.5 text-[10px] font-bold text-white shadow-glow shadow-brand-glow">
-                          {item.badge}
-                        </span>
-                      )}
-                    </>
-                  )}
-                </NavLink>
-              </li>
+              <NavItemLink key={item.to} item={item} onNavigate={onNavigate} pathname={pathname} />
             ))}
           </ul>
         </motion.div>
@@ -119,10 +158,108 @@ function OwnerLogoutButton({ onDone, className }: { onDone?: () => void; classNa
 
 export function OwnerShellLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [propertyModalOpen, setPropertyModalOpen] = useState(false);
+  const navigate = useNavigate();
+  const { pathname, state: locationState } = useLocation();
   const email = useSessionStore((s) => s.email);
+  const isSubOwner = useSessionStore((s) => s.isSubOwner);
+  const navAccess = useSessionStore((s) => s.navAccess);
+  const selectedPropertyId = useSessionStore((s) => s.selectedPropertyId);
+  const rememberProperty = useSessionStore((s) => s.rememberProperty);
+  const setSelectedProperty = useSessionStore((s) => s.setSelectedProperty);
   const me = useQuery({ queryKey: ['auth-me'], queryFn: fetchAuthMe });
   const properties = useQuery({ queryKey: ['properties'], queryFn: fetchProperties });
-  const propertyLabel = properties.data?.[0]?.propertyName ?? 'Property owner';
+  const effectiveIsSubOwner = isSubOwner || Boolean(me.data?.is_sub_owner);
+  const effectiveNavAccess = navAccess.length ? navAccess : (me.data?.nav_keys ?? []);
+  const openComplaints = useQuery({
+    queryKey: ['complaints-open-count'],
+    queryFn: fetchOpenComplaintsCount,
+    enabled: Boolean(me.data) && (effectiveIsSubOwner ? effectiveNavAccess.includes('operations') : true),
+    refetchInterval: 60_000,
+  });
+  const deviceApprovals = useQuery({
+    queryKey: ['owner-device-verifications'],
+    queryFn: fetchOwnerDeviceVerifications,
+    enabled: Boolean(me.data) && !effectiveIsSubOwner,
+    refetchInterval: 30_000,
+  });
+  const activeProperty =
+    properties.data?.find((p) => p.propertyId === selectedPropertyId) ?? properties.data?.[0];
+  const propertyLabel = activeProperty?.propertyName ?? 'Property owner';
+
+  useEffect(() => {
+    if (effectiveIsSubOwner || !properties.data?.length) return;
+    const pickFromLogin = (locationState as { pickProperty?: boolean } | null)?.pickProperty;
+    const needsPick =
+      pickFromLogin ||
+      (properties.data.length > 1 && !rememberProperty && !selectedPropertyId) ||
+      (properties.data.length > 1 && rememberProperty && selectedPropertyId && !properties.data.some((p) => p.propertyId === selectedPropertyId));
+    if (needsPick && properties.data.length > 1) {
+      setPropertyModalOpen(true);
+      if (pickFromLogin) {
+        navigate(pathname, { replace: true, state: {} });
+      }
+    } else if (!selectedPropertyId && properties.data.length === 1) {
+      setSelectedProperty(properties.data[0].propertyId, rememberProperty);
+    }
+  }, [
+    properties.data,
+    effectiveIsSubOwner,
+    locationState,
+    rememberProperty,
+    selectedPropertyId,
+    pathname,
+    navigate,
+    setSelectedProperty,
+  ]);
+
+  const visibleSections = useMemo(
+    () => filterOwnerNavSections(ownerNavSections, effectiveNavAccess, effectiveIsSubOwner),
+    [effectiveNavAccess, effectiveIsSubOwner],
+  );
+
+  const sectionsWithBadges = useMemo(() => {
+    const openCount = openComplaints.data?.count ?? 0;
+    const approvalCount = deviceApprovals.data?.length ?? 0;
+    if (!openCount && !approvalCount) return visibleSections;
+    return visibleSections.map((section) => ({
+      ...section,
+      items: section.items.map((item) => {
+        if (item.to === '/owner/complaints' && openCount) {
+          return { ...item, badge: openCount };
+        }
+        if (item.to === '/owner/tenants' && approvalCount) {
+          return { ...item, badge: approvalCount };
+        }
+        return item;
+      }),
+    }));
+  }, [visibleSections, openComplaints.data?.count, deviceApprovals.data?.length]);
+
+  useEffect(() => {
+    if (!me.data?.is_sub_owner) return;
+    const state = useSessionStore.getState();
+    if (!state.accessToken) return;
+    state.setSession({
+      accessToken: state.accessToken,
+      role: state.role,
+      roles: me.data.roles.length ? me.data.roles : state.roles,
+      email: state.email ?? me.data.email ?? undefined,
+      ownerId: me.data.owner_id ?? state.ownerId,
+      ownerFullName: state.ownerFullName,
+      ownerBusinessName: state.ownerBusinessName,
+      ownerPinSet: state.ownerPinSet,
+      isSubOwner: true,
+      navAccess: me.data.nav_keys ?? state.navAccess,
+    });
+  }, [me.data]);
+
+  useEffect(() => {
+    if (!effectiveIsSubOwner) return;
+    if (!isOwnerPathAllowed(pathname, effectiveNavAccess, true)) {
+      navigate(firstAllowedOwnerPath(effectiveNavAccess), { replace: true });
+    }
+  }, [pathname, effectiveIsSubOwner, effectiveNavAccess, navigate]);
 
   return (
     <div className="flex h-screen overflow-hidden bg-mesh-owner">
@@ -146,21 +283,10 @@ export function OwnerShellLayout() {
             </div>
           </div>
         </div>
-        <SidebarNav />
-        <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.3 }}
-          className="m-4 shrink-0 rounded-xl border border-white/10 bg-white/5 p-4 backdrop-blur-sm"
-        >
-          <div className="flex items-center gap-2 text-brand-light">
-            <Sparkles size={14} />
-            <p className="text-xs font-semibold text-white">Pro tip</p>
-          </div>
-          <p className="mt-1.5 text-xs leading-relaxed text-slate-400">
-            Search by Aadhaar to pull verified identity in seconds.
-          </p>
-        </motion.div>
+        <SidebarNav sections={sectionsWithBadges} />
+        <div className="shrink-0 border-t border-white/10 p-4">
+          <OwnerLogoutButton />
+        </div>
       </motion.aside>
 
       {/* Mobile drawer */}
@@ -191,7 +317,7 @@ export function OwnerShellLayout() {
                   <X size={20} />
                 </button>
               </div>
-              <SidebarNav onNavigate={() => setMobileOpen(false)} />
+              <SidebarNav sections={sectionsWithBadges} onNavigate={() => setMobileOpen(false)} />
               <div className="shrink-0 border-t border-white/10 p-4">
                 <OwnerLogoutButton onDone={() => setMobileOpen(false)} />
               </div>
@@ -215,17 +341,23 @@ export function OwnerShellLayout() {
               <PageTitle />
             </div>
             <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-              <motion.button
-                type="button"
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                className="touch-btn relative rounded-xl border border-line bg-white p-2.5 shadow-sm"
-                aria-label="Notifications"
-              >
-                <Bell size={18} className="text-ink-muted" />
-              </motion.button>
-              <div className="hidden max-w-[140px] text-right md:block">
-                <p className="truncate text-sm font-semibold text-ink">{propertyLabel}</p>
+              <OwnerNotificationBell />
+              <div className="hidden max-w-[180px] text-right md:block">
+                {properties.data && properties.data.length > 1 && !effectiveIsSubOwner ? (
+                  <select
+                    value={selectedPropertyId ?? activeProperty?.propertyId ?? ''}
+                    onChange={(e) => setSelectedProperty(e.target.value, rememberProperty)}
+                    className="max-w-full truncate rounded-lg border border-line bg-white px-2 py-1 text-sm font-semibold text-ink"
+                  >
+                    {properties.data.map((p) => (
+                      <option key={p.propertyId} value={p.propertyId}>
+                        {p.propertyName}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <p className="truncate text-sm font-semibold text-ink">{propertyLabel}</p>
+                )}
                 <p className="truncate text-xs text-ink-muted">{email ?? me.data?.email ?? 'Signed in'}</p>
               </div>
               <motion.div
@@ -236,12 +368,24 @@ export function OwnerShellLayout() {
           </div>
         </header>
 
-        <main className="dashboard-main-pad flex-1 overflow-y-auto overflow-x-hidden">
+        <main className="dashboard-main-pad scroll-container flex-1 overflow-y-auto overflow-x-hidden">
           <AnimatedOutlet />
         </main>
 
-        <OwnerMobileNav onOpenMenu={() => setMobileOpen(true)} />
+        <OwnerMobileNav onOpenMenu={() => setMobileOpen(true)} navAccess={effectiveNavAccess} isSubOwner={effectiveIsSubOwner} />
       </div>
+
+      <PropertySelectModal
+        open={propertyModalOpen}
+        properties={(properties.data ?? []).map((p) => ({
+          propertyId: p.propertyId,
+          propertyName: p.propertyName,
+        }))}
+        onConfirm={(propertyId, remember) => {
+          setSelectedProperty(propertyId, remember);
+          setPropertyModalOpen(false);
+        }}
+      />
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion';
 import type { LucideIcon } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { cn } from '../../lib/cn';
 import { staggerItem } from '../motion/motion';
 
@@ -8,7 +9,7 @@ const iconTones = {
   success: 'bg-gradient-to-br from-emerald-100 to-emerald-50 text-success',
   gold: 'bg-gradient-to-br from-amber-100 to-amber-50 text-gold',
   rust: 'bg-gradient-to-br from-rose-100 to-rose-50 text-rust',
-  admin: 'bg-gradient-to-br from-indigo-100 to-violet-50 text-admin',
+  admin: 'bg-gradient-to-br from-admin-soft to-admin-soft/60 text-admin',
 };
 
 export function StatCard({
@@ -17,18 +18,23 @@ export function StatCard({
   icon: Icon,
   tone = 'brand',
   suffix,
+  to,
 }: {
   label: string;
   value: string | number;
   icon: LucideIcon;
   tone?: keyof typeof iconTones;
   suffix?: string;
+  to?: string;
 }) {
-  return (
+  const card = (
     <motion.div
       variants={staggerItem}
       whileHover={{ y: -4, transition: { duration: 0.2 } }}
-      className="group relative overflow-hidden rounded-2xl border border-line/70 bg-white p-5 shadow-card transition-shadow hover:shadow-cardHover"
+      className={cn(
+        'group relative overflow-hidden rounded-2xl border border-line/70 bg-white p-5 shadow-card transition-shadow hover:shadow-cardHover',
+        to && 'cursor-pointer',
+      )}
     >
       <div className="absolute -right-6 -top-6 h-24 w-24 rounded-full bg-brand/5 transition-transform group-hover:scale-110" />
       <div className="relative flex items-center gap-4">
@@ -50,4 +56,14 @@ export function StatCard({
       </div>
     </motion.div>
   );
+
+  if (to) {
+    return (
+      <Link to={to} className="block no-underline">
+        {card}
+      </Link>
+    );
+  }
+
+  return card;
 }

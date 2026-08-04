@@ -12,9 +12,20 @@ export class PaymentsController {
 
   @Get()
   @Permissions('property:manage')
-  list(@Query('propertyId') propertyId: string | undefined, @CurrentUser() user: AuthUser) {
+  list(
+    @Query('propertyId') propertyId: string | undefined,
+    @Query('paidStatus') paidStatus: string | undefined,
+    @CurrentUser() user: AuthUser,
+  ) {
     const ownerId = isAdmin(user) ? undefined : user.ownerId ?? undefined;
-    return this.query.listPayments(propertyId, ownerId);
+    const status =
+      paidStatus === 'paid' ||
+      paidStatus === 'unpaid' ||
+      paidStatus === 'partial' ||
+      paidStatus === 'overdue'
+        ? paidStatus
+        : undefined;
+    return this.query.listPayments(propertyId, ownerId, status);
   }
 
   @Post()

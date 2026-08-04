@@ -13,6 +13,16 @@ export function ownerPageTitle(pathname: string): string {
   if (pathname.includes('/payments')) return 'Payments';
   if (pathname.includes('/reports')) return 'Reports';
   if (pathname.includes('/account')) return 'Account';
+  if (pathname.includes('/amenities')) return 'Amenities';
+  if (pathname.includes('/complaints')) return 'Complaints';
+  if (pathname.includes('/maintenance')) return 'Maintenance';
+  if (pathname.includes('/notifications')) return 'Notifications';
+  if (pathname.includes('/communication')) return 'Communication';
+  if (pathname.includes('/automation')) return 'Automation';
+  if (pathname.includes('/fraud-report')) return 'Fraud report';
+  if (pathname.includes('/tokens-deposits')) return 'Tokens & deposits';
+  if (pathname.includes('/receipts')) return 'Receipts';
+  if (pathname.includes('/payment-summary')) return 'Payment summary';
   if (pathname.includes('/stay-history')) return 'Stay history';
   return 'Dashboard';
 }

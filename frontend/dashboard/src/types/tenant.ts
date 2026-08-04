@@ -3,6 +3,7 @@ export type TenantSummary = {
   full_name: string;
   phone: string;
   email?: string;
+  profile_photo_url?: string | null;
   dob?: string | null;
   gender?: string | null;
   fraud_risk_level: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
@@ -14,6 +15,18 @@ export type TenantSummary = {
   current_room_id?: string;
   checkin_date?: string | null;
   checkout_stage?: string;
+  current_accommodation?: {
+    property_id: string;
+    property_name: string;
+    property_type: string;
+    property_type_label: string;
+    city: string;
+    state: string;
+    address: string;
+    room_number: string | null;
+    checkin_at: string | null;
+    checkout_stage: string;
+  } | null;
   verification?: {
     aadhaar_verified: boolean;
     phone_verified: boolean;

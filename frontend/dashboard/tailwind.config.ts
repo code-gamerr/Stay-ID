@@ -12,34 +12,38 @@ export default {
       },
       colors: {
         ink: {
-          DEFAULT: '#0f172a',
-          muted: '#64748b',
-          faint: '#94a3b8',
+          DEFAULT: 'var(--color-ink)',
+          muted: 'var(--color-ink-muted)',
+          faint: 'var(--color-ink-faint)',
         },
-        paper: '#f1f5f9',
-        surface: '#ffffff',
-        line: '#e2e8f0',
+        paper: 'var(--color-paper)',
+        surface: {
+          DEFAULT: 'var(--color-surface)',
+          raised: 'var(--color-surface-raised)',
+        },
+        line: 'var(--color-line)',
         brand: {
-          DEFAULT: '#0d9488',
-          dark: '#0f766e',
-          light: '#99f6e4',
-          soft: '#f0fdfa',
-          glow: 'rgba(13, 148, 136, 0.35)',
+          DEFAULT: 'var(--color-brand)',
+          dark: 'var(--color-brand-dark)',
+          light: 'var(--color-brand-light)',
+          soft: 'var(--color-brand-soft)',
+          glow: 'var(--color-brand-glow)',
         },
         admin: {
-          DEFAULT: '#6366f1',
-          dark: '#4f46e5',
-          soft: '#eef2ff',
+          DEFAULT: 'var(--color-admin)',
+          dark: 'var(--color-admin-dark)',
+          soft: 'var(--color-admin-soft)',
         },
-        rust: '#e11d48',
-        gold: '#d97706',
-        success: '#059669',
-        warn: '#ea580c',
+        rust: 'var(--color-danger)',
+        gold: 'var(--color-warn)',
+        success: 'var(--color-success)',
+        warn: 'var(--color-warn)',
+        danger: 'var(--color-danger)',
       },
       boxShadow: {
         panel: '0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04)',
         card: '0 4px 24px -4px rgba(15, 23, 42, 0.08), 0 2px 8px -2px rgba(15, 23, 42, 0.04)',
-        cardHover: '0 20px 40px -12px rgba(13, 148, 136, 0.2), 0 8px 16px -8px rgba(15, 23, 42, 0.1)',
+        cardHover: '0 20px 40px -12px rgba(13, 148, 136, 0.18), 0 8px 16px -8px rgba(15, 23, 42, 0.08)',
         glow: '0 0 40px -8px var(--tw-shadow-color)',
       },
       borderRadius: {
@@ -56,8 +60,8 @@ export default {
           '100%': { opacity: '1' },
         },
         shimmer: {
-          '0%': { backgroundPosition: '200% 0' },
-          '100%': { backgroundPosition: '-200% 0' },
+          '0%': { backgroundPosition: '200% center' },
+          '100%': { backgroundPosition: '-200% center' },
         },
         float: {
           '0%, 100%': { transform: 'translateY(0)' },
@@ -76,10 +80,6 @@ export default {
           '0%': { transform: 'translateX(0)' },
           '100%': { transform: 'translateX(-50%)' },
         },
-        shimmer: {
-          '0%': { backgroundPosition: '200% center' },
-          '100%': { backgroundPosition: '-200% center' },
-        },
         'pulse-ring': {
           '0%': { transform: 'scale(0.95)', opacity: '0.8' },
           '50%': { transform: 'scale(1)', opacity: '0.4' },
@@ -88,6 +88,10 @@ export default {
         'slide-in-right': {
           '0%': { transform: 'translateX(100%)' },
           '100%': { transform: 'translateX(0)' },
+        },
+        'toast-in': {
+          '0%': { opacity: '0', transform: 'translateY(12px) scale(0.98)' },
+          '100%': { opacity: '1', transform: 'translateY(0) scale(1)' },
         },
       },
       animation: {
@@ -100,6 +104,7 @@ export default {
         marquee: 'marquee 28s linear infinite',
         'shimmer-btn': 'shimmer 3s linear infinite',
         'pulse-ring': 'pulse-ring 2s ease-in-out infinite',
+        'toast-in': 'toast-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards',
       },
       backgroundImage: {
         'mesh-owner':

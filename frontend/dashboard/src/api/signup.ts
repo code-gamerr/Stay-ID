@@ -1,13 +1,28 @@
 import { api } from '../lib/api';
 
+export type PublicSubscriptionPlan = {
+  id: string;
+  plan_key: 'STARTER' | 'GROWTH';
+  name: string;
+  description: string;
+  monthly_inr: number;
+  annual_inr: number;
+  annual_discount_percent: number;
+  max_properties: number | null;
+  max_beds: number | null;
+  is_active: boolean;
+  highlighted: boolean;
+  badge: string | null;
+  features: string[];
+};
+
 export type SignupConfig = {
   payment_mode: 'mock' | 'razorpay';
   razorpay_key_id: string | null;
   razorpay_configured: boolean;
-  plans: {
-    starter: { monthly_inr: number; annual_inr: number };
-    growth: { monthly_inr: number; annual_inr: number };
-  };
+  plans: Record<string, { monthly_inr: number; annual_inr: number }>;
+  catalog: PublicSubscriptionPlan[];
+  max_annual_discount_percent: number;
   credential_ttl_hours: number;
 };
 
@@ -19,6 +34,37 @@ export type CreateSignupBody = {
   email: string;
   businessName?: string;
 };
+
+export type PlatformPreview = {
+  header_label: string;
+  platform_stats: {
+    active_tenants: number;
+    registered_tenants: number;
+    properties: number;
+    owners: number;
+    occupancy_rate: number;
+    rent_due_inr: number;
+    rent_due_label: string;
+    collected_inr: number;
+    collected_label: string;
+    pending_inr: number;
+    pending_label: string;
+  };
+  overview: {
+    stats: { label: string; value: string }[];
+    rows: { name: string; room: string; rent: string; status: string }[];
+    occupancy_percent: number;
+  };
+  tenants: { name: string; room: string; phone: string; since: string }[];
+  properties: { name: string; city: string; beds: string; occupancy: string }[];
+  payments: { tenant: string; type: string; amount: string; status: string }[];
+  traction_cards: { title: string; body: string }[];
+};
+
+export async function fetchPlatformPreview() {
+  const { data } = await api.get<PlatformPreview>('/public/platform-preview');
+  return data;
+}
 
 export async function fetchSignupConfig() {
   const { data } = await api.get<SignupConfig>('/public/signup/config');

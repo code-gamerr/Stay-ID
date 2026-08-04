@@ -5,21 +5,16 @@ import { useSessionStore } from '../../store/session';
 
 export function RequireAuth({ children }: { children: React.ReactNode }) {
   const accessToken = useSessionStore((s) => s.accessToken);
-  const refreshToken = useSessionStore((s) => s.refreshToken);
   const location = useLocation();
-  const [booting, setBooting] = useState(!accessToken && Boolean(refreshToken));
+  const [booting, setBooting] = useState(!accessToken);
 
   useEffect(() => {
     if (accessToken) {
       setBooting(false);
       return;
     }
-    if (!refreshToken) {
-      setBooting(false);
-      return;
-    }
     void ensureAccessToken().finally(() => setBooting(false));
-  }, [accessToken, refreshToken]);
+  }, [accessToken]);
 
   if (booting) {
     return (

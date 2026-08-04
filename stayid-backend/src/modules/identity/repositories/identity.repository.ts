@@ -20,6 +20,35 @@ export class IdentityRepository {
     });
   }
 
+  findAccommodationHistoryByUserId(userId: string) {
+    return this.prisma.stay.findMany({
+      where: { userId },
+      include: {
+        property: {
+          select: {
+            propertyId: true,
+            propertyName: true,
+            propertyType: true,
+            city: true,
+            state: true,
+            address: true,
+            ownerId: true,
+          },
+        },
+        room: { select: { roomNumber: true } },
+        ownerFeedback: {
+          select: {
+            rating: true,
+            comments: true,
+            tags: true,
+            createdAt: true,
+          },
+        },
+      },
+      orderBy: { checkinAt: 'desc' },
+    });
+  }
+
   createTenant(data: Prisma.UserCreateInput) {
     return this.prisma.$transaction(async (tx) => {
       const user = await tx.user.create({ data });
@@ -44,5 +73,44 @@ export class IdentityRepository {
 
   createDocument(data: Prisma.DocumentCreateInput) {
     return this.prisma.document.create({ data });
+  }
+
+  findVerificationQueue() {
+    return this.prisma.user.findMany({
+      where: {
+        status: 'ACTIVE',
+        verification: {
+          OR: [
+            { aadhaarVerified: false },
+            { phoneVerified: false },
+            { emailVerified: false },
+            { documentVerified: false },
+          ],
+        },
+      },
+      include: {
+        verification: true,
+        documents: {
+          select: {
+            documentId: true,
+            documentType: true,
+            storageUrl: true,
+            mimeType: true,
+            createdAt: true,
+          },
+          orderBy: { createdAt: 'desc' },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 200,
+    });
+  }
+
+  updateVerification(userId: string, data: Prisma.VerificationUpdateInput) {
+    return this.prisma.verification.update({
+      where: { userId },
+      data,
+      include: { user: { select: { userId: true, fullName: true } } },
+    });
   }
 }

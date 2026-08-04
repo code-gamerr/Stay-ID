@@ -7,6 +7,7 @@ export type TenantProfileView = {
   aadhaarMasked: string;
   phone: string;
   email: string;
+  profilePhotoUrl?: string | null;
   dob: string;
   gender: string;
   trustScore: number;
@@ -16,6 +17,8 @@ export type TenantProfileView = {
   memberSince: string;
   currentProperty: string;
   currentRoom: string;
+  currentPropertyType: string | null;
+  currentPropertyLocation: string | null;
   checkInDate: string;
   checkoutStatus: string;
   stayStatus: string;
@@ -61,6 +64,7 @@ export function mapApiSummaryToProfile(
     aadhaarMasked,
     phone: tenant.phone,
     email: tenant.email ?? '—',
+    profilePhotoUrl: tenant.profile_photo_url ?? null,
     dob: tenant.dob ? formatDate(tenant.dob) : '—',
     gender: tenant.gender ?? '—',
     trustScore: Number(tenant.trust_score),
@@ -68,9 +72,23 @@ export function mapApiSummaryToProfile(
     fraudStatus: tenant.fraud_report_count > 0 ? 'UNDER_REVIEW' : null,
     activeCaseCount: tenant.fraud_report_count,
     memberSince: formatDate(tenant.created_at),
-    currentProperty: tenant.active_stay ? 'Active property' : '—',
-    currentRoom: tenant.current_room_id ? 'Assigned room' : '—',
-    checkInDate: tenant.checkin_date ? formatDate(tenant.checkin_date) : '—',
+    currentProperty: tenant.current_accommodation?.property_name ?? (tenant.active_stay ? 'Active stay' : '—'),
+    currentRoom: tenant.current_accommodation?.room_number
+      ? `Room ${tenant.current_accommodation.room_number}`
+      : tenant.current_room_id
+        ? 'Assigned room'
+        : '—',
+    currentPropertyType: tenant.current_accommodation?.property_type_label ?? null,
+    currentPropertyLocation: tenant.current_accommodation
+      ? [tenant.current_accommodation.city, tenant.current_accommodation.state]
+          .filter(Boolean)
+          .join(', ') || null
+      : null,
+    checkInDate: tenant.current_accommodation?.checkin_at
+      ? formatDate(tenant.current_accommodation.checkin_at)
+      : tenant.checkin_date
+        ? formatDate(tenant.checkin_date)
+        : '—',
     checkoutStatus: tenant.checkout_stage ?? (tenant.active_stay ? 'Active' : 'None'),
     stayStatus: tenant.active_stay ? 'ACTIVE' : 'NONE',
     verifications: [

@@ -3,7 +3,7 @@ import { api } from './api';
 export async function uploadTenantDocument(
   userId: string,
   file: File,
-  documentType: 'AADHAAR' | 'PAN',
+  documentType: 'AADHAAR' | 'PAN' | 'PROFILE_PHOTO',
 ) {
   const dataBase64 = await fileToBase64(file);
   const { data } = await api.post(`/identity/tenants/${userId}/documents`, {

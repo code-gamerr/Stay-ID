@@ -1,9 +1,23 @@
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { PageHeader } from '../../../components/layout/PageHeader';
 import { Card } from '../../../components/ui/Card';
 import { EmptyState } from '../../../components/ui/EmptyState';
+import { Button } from '../../../components/ui/Button';
 import { fetchOwnerReports, fetchProperties } from '../../../api/queries';
+import { downloadCsv } from '../../../lib/download-csv';
+
+function presetRange(preset: 'daily' | 'weekly' | 'monthly') {
+  const to = new Date();
+  const from = new Date();
+  if (preset === 'daily') from.setDate(from.getDate() - 1);
+  if (preset === 'weekly') from.setDate(from.getDate() - 7);
+  if (preset === 'monthly') from.setMonth(from.getMonth() - 1);
+  return {
+    from: from.toISOString().slice(0, 10),
+    to: to.toISOString().slice(0, 10),
+  };
+}
 
 export function OwnerReportsPage() {
   const [propertyId, setPropertyId] = useState('');
@@ -15,10 +29,78 @@ export function OwnerReportsPage() {
     queryFn: () => fetchOwnerReports({ propertyId: propertyId || undefined, from: from || undefined, to: to || undefined }),
   });
 
+  const exportRows = useMemo(() => {
+    if (!data) return [];
+    const rows: Record<string, string | number>[] = [];
+    for (const r of data.revenueByMonth) {
+      rows.push({ section: 'Revenue by month', label: r.month, amount: r.amount });
+    }
+    for (const p of data.propertyBreakdown) {
+      rows.push({
+        section: 'Property breakdown',
+        label: p.propertyName,
+        paid: p.paidAmount,
+        pending: p.pendingAmount,
+      });
+    }
+    rows.push({
+      section: 'Dues summary',
+      label: 'Overdue count',
+      amount: data.duesSummary.overdueCount,
+    });
+    rows.push({
+      section: 'Dues summary',
+      label: 'Pending amount',
+      amount: data.duesSummary.pendingAmount,
+    });
+    return rows;
+  }, [data]);
+
   return (
     <div className="mx-auto max-w-6xl space-y-6">
-      <PageHeader title="Reports" description="Occupancy, revenue and dues trends across properties." />
+      <PageHeader
+        title="Reports"
+        description="Occupancy, revenue and dues trends across properties."
+        action={
+          data ? (
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() =>
+                downloadCsv(
+                  `stayid-reports-${from || 'all'}-${to || 'all'}.csv`,
+                  ['Section', 'Label', 'Amount / Paid', 'Pending'],
+                  exportRows.map((r) => [
+                    String(r.section ?? ''),
+                    String(r.label ?? ''),
+                    String(r.amount ?? r.paid ?? ''),
+                    String(r.pending ?? ''),
+                  ]),
+                )
+              }
+            >
+              Export CSV
+            </Button>
+          ) : undefined
+        }
+      />
       <Card className="grid gap-3 md:grid-cols-4">
+        <div className="md:col-span-4 flex flex-wrap gap-2">
+          {(['daily', 'weekly', 'monthly'] as const).map((preset) => (
+            <Button
+              key={preset}
+              size="sm"
+              variant="secondary"
+              onClick={() => {
+                const r = presetRange(preset);
+                setFrom(r.from);
+                setTo(r.to);
+              }}
+            >
+              {preset === 'daily' ? 'Last 24h' : preset === 'weekly' ? 'Last 7 days' : 'Last 30 days'}
+            </Button>
+          ))}
+        </div>
         <div>
           <p className="mb-1 text-xs font-semibold uppercase text-ink-muted">Property</p>
           <select

@@ -1,5 +1,10 @@
 import { Outlet, useLocation } from 'react-router-dom';
 
+/**
+ * Public marketing/auth routes use a plain Outlet (no page-transition wrapper).
+ * AnimatedPublicOutlet was added during the security refactor and caused blank pages:
+ * AnimatePresence left the whole route at opacity 0 after navigation to /login.
+ */
 export function AppShell() {
   const location = useLocation();
 
@@ -12,7 +17,7 @@ export function AppShell() {
   }
 
   return (
-    <div className="h-screen overflow-y-auto">
+    <div className="scroll-container h-screen max-w-full overflow-y-auto overflow-x-clip">
       <Outlet />
     </div>
   );

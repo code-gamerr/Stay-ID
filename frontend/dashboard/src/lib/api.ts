@@ -1,10 +1,13 @@
 import axios, { type InternalAxiosRequestConfig } from 'axios';
+import { apiBaseUrl } from './api-base-url';
 import { refreshAccessToken } from './auth-session';
+import { redirectToLogin } from './app-navigation';
 import { useSessionStore } from '../store/session';
 
 export const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL ?? 'http://localhost:3000/api/v1',
+  baseURL: apiBaseUrl(),
   timeout: 15_000,
+  withCredentials: true,
 });
 
 api.interceptors.request.use((config) => {
@@ -35,7 +38,7 @@ api.interceptors.response.use(
         path.startsWith('/signup') ||
         path === '/';
 
-      if (!isAuthRoute && useSessionStore.getState().refreshToken) {
+      if (!isAuthRoute) {
         original._retry = true;
         const refreshed = await refreshAccessToken();
         if (refreshed?.accessToken) {
@@ -53,7 +56,7 @@ api.interceptors.response.use(
       if (!isPublic) {
         useSessionStore.getState().clearSession();
         const loginPath = path.startsWith('/admin') ? '/console/access' : '/login';
-        window.location.assign(loginPath);
+        redirectToLogin(loginPath);
       }
     }
     return Promise.reject(error);

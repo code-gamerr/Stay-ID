@@ -8,18 +8,22 @@ type Props = InputHTMLAttributes<HTMLInputElement> & {
 };
 
 export const Input = forwardRef<HTMLInputElement, Props>(function Input(
-  { className, label, hint, error, id, ...props },
+  { className, label, hint, error, id, required, ...props },
   ref,
 ) {
   const inputId = id ?? label?.toLowerCase().replace(/\s+/g, '-');
   return (
     <label className="block space-y-1.5">
       {label && (
-        <span className="text-xs font-semibold uppercase tracking-wide text-ink-muted">{label}</span>
+        <span className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
+          {label}
+          {required && <span className="ml-0.5 text-rust">*</span>}
+        </span>
       )}
       <input
         ref={ref}
         id={inputId}
+        required={required}
         className={cn(
           'touch-input w-full rounded-xl border border-line bg-white px-4 py-2.5 text-sm text-ink shadow-sm transition-all',
           'placeholder:text-ink-faint focus:border-brand focus:outline-none focus:ring-4 focus:ring-brand/15',

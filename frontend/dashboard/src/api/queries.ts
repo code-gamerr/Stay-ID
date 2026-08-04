@@ -4,6 +4,8 @@ import type {
   AdminDashboardStats,
   AdminDbBrowseResult,
   AdminDbTableMeta,
+  AdminRiskMonitoring,
+  AdminThreatMonitoring,
   AuthMe,
   FraudReportRow,
   OwnerDashboardStats,
@@ -17,6 +19,10 @@ import type {
   StayRow,
 } from '../types/api';
 import type { AadhaarSearchResult, TenantSummary } from '../types/tenant';
+import type {
+  PatchVerificationBody,
+  VerificationQueueItem,
+} from '../types/adminVerification';
 
 export async function fetchAuthMe() {
   const { data } = await api.get<AuthMe>('/auth/me');
@@ -32,6 +38,179 @@ export async function fetchOwnerDashboard(propertyId?: string) {
 
 export async function fetchAdminDashboard() {
   const { data } = await api.get<AdminDashboardStats>('/dashboard/admin');
+  return data;
+}
+
+export async function fetchAdminRiskMonitoring() {
+  const { data } = await api.get<AdminRiskMonitoring>('/dashboard/admin/risk');
+  return data;
+}
+
+export async function fetchAdminThreatMonitoring() {
+  const { data } = await api.get<AdminThreatMonitoring>('/dashboard/admin/threat');
+  return data;
+}
+
+export type AdminAnalytics = {
+  total_users?: number;
+  total_properties?: number;
+  open_fraud_cases?: number;
+  high_risk_users?: number;
+  total_pending_inr?: number;
+  total_collected_inr?: number;
+  pending_approval_properties?: number;
+  generated_at?: string;
+};
+
+export async function fetchAdminAnalytics() {
+  const { data } = await api.get<AdminAnalytics>('/dashboard/admin/analytics');
+  return data;
+}
+
+export type DeviceVerificationStatus = {
+  status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'EXPIRED';
+  expires_at: string;
+};
+
+export type OwnerDeviceVerification = {
+  verification_id: string;
+  tenant_name: string | null;
+  tenant_phone: string | null;
+  device_label: string | null;
+  ip_address: string | null;
+  requested_at: string;
+  expires_at: string;
+};
+
+export async function fetchOwnerDeviceVerifications() {
+  const { data } = await api.get<OwnerDeviceVerification[]>('/owners/me/device-verifications');
+  return data;
+}
+
+export async function approveOwnerDeviceVerification(verificationId: string) {
+  const { data } = await api.post<{ ok: boolean }>(
+    `/owners/me/device-verifications/${verificationId}/approve`,
+  );
+  return data;
+}
+
+export async function rejectOwnerDeviceVerification(verificationId: string) {
+  const { data } = await api.post<{ ok: boolean }>(
+    `/owners/me/device-verifications/${verificationId}/reject`,
+  );
+  return data;
+}
+
+export type OwnerNotification = {
+  notification_id: string;
+  title: string;
+  body: string;
+  payload?: {
+    trigger?: string;
+    type?: string;
+    verificationId?: string;
+    stayId?: string;
+    complaintId?: string;
+    [key: string]: unknown;
+  };
+  read_at: string | null;
+  created_at: string;
+};
+
+export async function fetchOwnerNotifications() {
+  const { data } = await api.get<OwnerNotification[]>('/owners/me/notifications');
+  return data;
+}
+
+export async function fetchOwnerNotificationUnreadCount() {
+  const { data } = await api.get<{ count: number }>('/owners/me/notifications/unread-count');
+  return data;
+}
+
+export async function markOwnerNotificationRead(notificationId: string) {
+  const { data } = await api.patch<{ ok: boolean }>(
+    `/owners/me/notifications/${notificationId}/read`,
+  );
+  return data;
+}
+
+export async function markAllOwnerNotificationsRead() {
+  const { data } = await api.patch<{ ok: boolean }>('/owners/me/notifications/read-all');
+  return data;
+}
+
+export function ownerNotificationHref(notification: OwnerNotification): string {
+  const type = notification.payload?.type;
+  const trigger = notification.payload?.trigger;
+  if (type === 'tenant_device_verification') return '/owner/account/security';
+  if (trigger === 'CHECKIN' || trigger === 'CHECKOUT') return '/owner/pending-checkins';
+  if (trigger === 'RENT_DUE_BEFORE' || trigger === 'RENT_DUE_AFTER' || trigger === 'PAYMENT_CONFIRMED') {
+    return '/owner/payments';
+  }
+  if (trigger === 'COMPLAINT_UPDATE' || notification.payload?.complaintId) return '/owner/complaints';
+  return '/owner/notifications';
+}
+
+export async function transferStay(stayId: string, body: { roomId: string; bedId?: string }) {
+  const { data } = await api.post<{
+    stay_id: string;
+    room_number: string;
+    billing_changes?: {
+      old_monthly_rent: number;
+      new_monthly_rent: number;
+      old_deposit: number;
+      new_deposit: number;
+      deposit_top_up_created: boolean;
+      deposit_top_up_amount: number;
+    };
+  }>(`/stays/${stayId}/transfer`, body);
+  return data;
+}
+
+export async function fetchTransferBillingPreview(stayId: string, roomId: string) {
+  const { data } = await api.get<{
+    current_room: string;
+    target_room: string;
+    old_monthly_rent: number;
+    new_monthly_rent: number;
+    rent_difference: number;
+    old_deposit: number;
+    new_deposit: number;
+    deposit_difference: number;
+    deposit_top_up_due: number;
+  }>(`/stays/${stayId}/transfer/preview`, { params: { roomId } });
+  return data;
+}
+
+export type SubscriptionPlanRow = {
+  planKey: string;
+  displayName: string;
+  monthlyInr: number;
+  annualDiscountPercent: number;
+  maxProperties: number | null;
+  maxBeds: number | null;
+  description: string | null;
+  isActive: boolean;
+};
+
+export async function fetchAdminSubscriptionPlans() {
+  const { data } = await api.get<SubscriptionPlanRow[]>('/admin/subscription-plans');
+  return data;
+}
+
+export async function updateAdminSubscriptionPlan(
+  planKey: string,
+  body: Partial<{
+    displayName: string;
+    monthlyInr: number;
+    annualDiscountPercent: number;
+    maxProperties: number;
+    maxBeds: number;
+    description: string;
+    isActive: boolean;
+  }>,
+) {
+  const { data } = await api.patch<SubscriptionPlanRow>(`/admin/subscription-plans/${planKey}`, body);
   return data;
 }
 
@@ -76,8 +255,10 @@ export async function fetchProperties() {
   );
 }
 
-export async function fetchPropertyRooms(propertyId: string) {
-  const { data } = await api.get<RoomRow[]>(`/properties/${propertyId}/rooms`);
+export async function fetchPropertyRooms(propertyId: string, checkinUserId?: string) {
+  const { data } = await api.get<RoomRow[]>(`/properties/${propertyId}/rooms`, {
+    params: checkinUserId ? { checkinUserId } : undefined,
+  });
   return data;
 }
 
@@ -105,9 +286,55 @@ export async function fetchStayDetail(stayId: string) {
   return data;
 }
 
-export async function fetchPayments(propertyId?: string) {
+export async function fetchCheckoutSettlement(
+  stayId: string,
+  params: { checkout_at: string; deposit_deductions?: number },
+) {
+  const { data } = await api.get<import('../types/checkoutSettlement').CheckoutSettlement>(
+    `/stays/${stayId}/checkout/settlement`,
+    { params },
+  );
+  return data;
+}
+
+export async function completeCheckout(
+  stayId: string,
+  body: {
+    rating: number;
+    comments: string;
+    tags?: string[];
+    checkout_at?: string;
+    notes?: string;
+    deposit_deductions?: number;
+  },
+) {
+  const { data } = await api.post(`/stays/${stayId}/checkout/complete`, body);
+  return data;
+}
+
+export async function submitOwnerStayFeedback(
+  stayId: string,
+  body: { rating: number; comments: string; tags?: string[] },
+) {
+  const { data } = await api.post<{
+    stay_id: string;
+    rating: number;
+    comments: string;
+    tags: string[];
+    created_at: string;
+  }>(`/stays/${stayId}/owner-feedback`, body);
+  return data;
+}
+
+export async function fetchPayments(params?: {
+  propertyId?: string;
+  paidStatus?: 'paid' | 'unpaid' | 'partial' | 'overdue';
+}) {
   const { data } = await api.get<PaymentRow[]>('/payments', {
-    params: propertyId ? { propertyId } : undefined,
+    params: {
+      ...(params?.propertyId ? { propertyId: params.propertyId } : {}),
+      ...(params?.paidStatus ? { paidStatus: params.paidStatus } : {}),
+    },
   });
   return data;
 }
@@ -124,7 +351,10 @@ export async function createPayment(body: {
   return data;
 }
 
-export async function updatePayment(paymentId: string, body: { status?: string; paidAt?: string; reference?: string }) {
+export async function updatePayment(
+  paymentId: string,
+  body: { status?: string; amountReceived?: number; paidAt?: string; reference?: string },
+) {
   const { data } = await api.patch<PaymentRow>(`/payments/${paymentId}`, body);
   return data;
 }
@@ -134,8 +364,136 @@ export async function fetchFraudReports() {
   return data;
 }
 
+export async function fetchVerificationQueue() {
+  const { data } = await api.get<VerificationQueueItem[]>('/admin/verifications');
+  return data;
+}
+
+export async function patchTenantVerification(userId: string, body: PatchVerificationBody) {
+  const { data } = await api.patch<VerificationQueueItem>(
+    `/admin/verifications/${userId}`,
+    body,
+  );
+  return data;
+}
+
+export type CheckinPaymentConfig = {
+  payment_mode: 'mock' | 'razorpay';
+  razorpay_key_id: string | null;
+  razorpay_configured: boolean;
+};
+
+export type CheckinQrSession = {
+  stay_id: string;
+  status: string;
+  subtotal_inr?: number;
+  total_inr: number;
+  zero_amount?: boolean;
+  activated?: boolean;
+  adjustment?: {
+    type: 'DISCOUNT' | 'SURCHARGE';
+    percent?: number;
+    amount_inr: number;
+    reason: string;
+  } | null;
+  breakdown: {
+    payment_type: string;
+    label: string;
+    amount: number;
+    is_deduction?: boolean;
+  }[];
+  qr_code_id: string | null;
+  image_url: string | null;
+  payment_mode: 'mock' | 'razorpay';
+  razorpay_key_id: string | null;
+  mock: boolean;
+};
+
+export type CheckinPaymentStatus = {
+  stay_id: string;
+  stay_status: string;
+  qr_code_id: string;
+  image_url: string | null;
+  total_inr: number;
+  amount_received_paise: number;
+  payments_count: number;
+  paid: boolean;
+  qr_status: string;
+  mock: boolean;
+};
+
+export async function fetchCheckinPaymentConfig() {
+  const { data } = await api.get<CheckinPaymentConfig>('/stays/checkin/payment-config');
+  return data;
+}
+
+export async function createCheckinPaymentQr(body: {
+  userId: string;
+  propertyId: string;
+  roomId: string;
+  bedId?: string;
+  monthlyRent?: number;
+  breakdown: { paymentType: string; label?: string; amount: number }[];
+  adjustment?: {
+    type: 'DISCOUNT' | 'SURCHARGE';
+    percent?: number;
+    amount?: number;
+    reason: string;
+  };
+  notes?: string;
+}) {
+  const { data } = await api.post<CheckinQrSession>('/stays/checkin/payment-qr', body);
+  return data;
+}
+
+export async function fetchCheckinPaymentStatus(stayId: string) {
+  const { data } = await api.get<CheckinPaymentStatus>(`/stays/${stayId}/checkin/payment-status`);
+  return data;
+}
+
+export async function activateCheckin(stayId: string, manual = false) {
+  const { data } = await api.post<{ stay_id: string; status: string; user_id: string }>(
+    `/stays/${stayId}/checkin/activate`,
+    { manual },
+  );
+  return data;
+}
+
+export async function cancelCheckinPayment(stayId: string) {
+  const { data } = await api.post<{ cancelled: boolean; stay_id: string }>(
+    `/stays/${stayId}/checkin/cancel`,
+  );
+  return data;
+}
+
 export async function fetchTenantSummary(userId: string) {
   const { data } = await api.get<TenantSummary>(`/identity/tenants/${userId}/summary`);
+  return data;
+}
+
+export async function createTenantAppInvite(identityUserId: string) {
+  const { data } = await api.post<{
+    tenant_name: string;
+    phone: string;
+    pin: string;
+    login_url: string;
+    qr_data: string;
+    expires_at: string;
+  }>(`/tenant/invites/${identityUserId}`);
+  return data;
+}
+
+export async function fetchTenantAccommodationHistory(userId: string) {
+  const { data } = await api.get<import('../types/accommodation').TenantAccommodationHistory>(
+    `/identity/tenants/${userId}/accommodation-history`,
+  );
+  return data;
+}
+
+export async function fetchTenantPaymentSummary(userId: string) {
+  const { data } = await api.get<import('../types/tenantBilling').TenantPaymentSummary>(
+    `/identity/tenants/${userId}/payment-summary`,
+  );
   return data;
 }
 
@@ -178,6 +536,108 @@ export async function updateOwnerAccount(
   body: { fullName?: string; businessName?: string; isActive?: boolean; password?: string },
 ) {
   const { data } = await api.patch<OwnerAccount>(`/admin/owners/${ownerId}`, body);
+  return data;
+}
+
+export async function fetchOwnerSubOwnerModules() {
+  const { data } = await api.get<{ key: string; label: string; description: string }[]>(
+    '/owners/me/sub-owners/access-modules',
+  );
+  return data;
+}
+
+export async function fetchOwnerSubOwners() {
+  const { data } = await api.get<import('../types/subOwner').SubOwnerRow[]>('/owners/me/sub-owners');
+  return data;
+}
+
+export async function createOwnerSubOwner(body: {
+  fullName: string;
+  email: string;
+  password: string;
+  navKeys: string[];
+  propertyIds?: string[];
+}) {
+  const { data } = await api.post<import('../types/subOwner').CreateSubOwnerResult>(
+    '/owners/me/sub-owners',
+    body,
+  );
+  return data;
+}
+
+export async function updateOwnerSubOwner(
+  subOwnerId: string,
+  body: { fullName?: string; password?: string; navKeys?: string[]; propertyIds?: string[]; isActive?: boolean },
+) {
+  const { data } = await api.patch<import('../types/subOwner').SubOwnerRow>(
+    `/owners/me/sub-owners/${subOwnerId}`,
+    body,
+  );
+  return data;
+}
+
+export async function fetchAdminProperties() {
+  const { data } = await api.get<
+    {
+      property_id: string;
+      property_name: string;
+      property_type: string;
+      city: string;
+      state: string;
+      is_active: boolean;
+      approval_status: 'PENDING' | 'APPROVED' | 'REJECTED';
+      owner_id: string;
+      owner_name: string;
+      owner_email: string | null;
+      room_count: number;
+      stay_count: number;
+    }[]
+  >('/admin/properties');
+  return data;
+}
+
+export async function updateAdminProperty(
+  propertyId: string,
+  body: { isActive?: boolean; approvalStatus?: 'PENDING' | 'APPROVED' | 'REJECTED' },
+) {
+  const { data } = await api.patch(`/admin/properties/${propertyId}`, body);
+  return data;
+}
+
+export async function fetchAdminSubOwnerModules(ownerId: string) {
+  const { data } = await api.get<{ key: string; label: string; description: string }[]>(
+    `/admin/owners/${ownerId}/sub-owners/access-modules`,
+  );
+  return data;
+}
+
+export async function fetchAdminSubOwners(ownerId: string) {
+  const { data } = await api.get<import('../types/subOwner').SubOwnerRow[]>(
+    `/admin/owners/${ownerId}/sub-owners`,
+  );
+  return data;
+}
+
+export async function createAdminSubOwner(
+  ownerId: string,
+  body: { fullName: string; email: string; password: string; navKeys: string[]; propertyIds?: string[] },
+) {
+  const { data } = await api.post<import('../types/subOwner').CreateSubOwnerResult>(
+    `/admin/owners/${ownerId}/sub-owners`,
+    body,
+  );
+  return data;
+}
+
+export async function updateAdminSubOwner(
+  ownerId: string,
+  subOwnerId: string,
+  body: { fullName?: string; password?: string; navKeys?: string[]; propertyIds?: string[]; isActive?: boolean },
+) {
+  const { data } = await api.patch<import('../types/subOwner').SubOwnerRow>(
+    `/admin/owners/${ownerId}/sub-owners/${subOwnerId}`,
+    body,
+  );
   return data;
 }
 
@@ -253,6 +713,40 @@ export async function fetchOwnerReports(params?: { propertyId?: string; from?: s
   return data;
 }
 
+export async function fetchOwnerPaymentSummary(params?: {
+  propertyId?: string;
+  balance?: 'with_due' | 'paid_up';
+}) {
+  const { data } = await api.get<import('../types/ownerPaymentSummary').OwnerPaymentSummaryReport>(
+    '/dashboard/owner/payment-summary',
+    {
+      params: {
+        ...(params?.propertyId ? { propertyId: params.propertyId } : {}),
+        ...(params?.balance ? { balance: params.balance } : {}),
+      },
+    },
+  );
+  return data;
+}
+
+export async function fetchAdminPaymentSummary(params?: {
+  ownerId?: string;
+  propertyId?: string;
+  balance?: 'with_due' | 'paid_up';
+}) {
+  const { data } = await api.get<import('../types/ownerPaymentSummary').OwnerPaymentSummaryReport>(
+    '/dashboard/admin/payment-summary',
+    {
+      params: {
+        ...(params?.ownerId ? { ownerId: params.ownerId } : {}),
+        ...(params?.propertyId ? { propertyId: params.propertyId } : {}),
+        ...(params?.balance ? { balance: params.balance } : {}),
+      },
+    },
+  );
+  return data;
+}
+
 export async function fetchOwnerProfile() {
   const { data } = await api.get<OwnerProfile>('/owners/me/profile');
   return data;
@@ -270,6 +764,9 @@ export async function updateOwnerSettings(body: {
   notifyFraud?: boolean;
   timezone?: string;
   locale?: string;
+  rentSettlementCutoffDay?: number;
+  lateFeePercent?: number;
+  lateFeeFixed?: number;
 }) {
   const { data } = await api.patch('/owners/me/settings', body);
   return data;
@@ -277,6 +774,97 @@ export async function updateOwnerSettings(body: {
 
 export async function fetchAdminDbTables() {
   const { data } = await api.get<AdminDbTableMeta[]>('/admin/db/tables');
+  return data;
+}
+
+export async function fetchAdminPropertyHouseFeedback() {
+  const { data } = await api.get<
+    {
+      feedback_id: string;
+      complaint_id: string;
+      complaint_title: string;
+      complaint_status: string;
+      property_name: string;
+      property_city: string | null;
+      tenant_name: string | null;
+      tenant_phone: string | null;
+      owner_name: string | null;
+      rating: number;
+      comments: string;
+      tags: string[];
+      created_at: string;
+    }[]
+  >('/admin/moderation/property-house-feedback');
+  return data;
+}
+
+export async function fetchAdminPropertyCheckoutFeedback() {
+  const { data } = await api.get<
+    {
+      feedback_id: string;
+      stay_id: string;
+      property_id: string;
+      property_name: string;
+      property_city: string | null;
+      room_number: string | null;
+      tenant_name: string | null;
+      tenant_phone: string | null;
+      owner_name: string | null;
+      overall_rating: number;
+      cleanliness_rating: number;
+      management_rating: number;
+      would_recommend_rating: number;
+      comments: string | null;
+      checkin_at: string;
+      checkout_completed_at: string | null;
+      created_at: string;
+    }[]
+  >('/admin/moderation/property-checkout-feedback');
+  return data;
+}
+
+export async function fetchAdminOwnerQuality() {
+  const { data } = await api.get<
+    {
+      owner_id: string;
+      owner_name: string;
+      city: string | null;
+      checkout_feedback_count: number;
+      checkout_avg_overall: number | null;
+      house_feedback_count: number;
+      house_avg_rating: number | null;
+      open_complaints: number;
+      resolved_complaints: number;
+      quality_score: number | null;
+    }[]
+  >('/admin/moderation/owner-quality');
+  return data;
+}
+
+export async function fetchAdminSupportCases(status?: string) {
+  const { data } = await api.get<
+    {
+      case_id: string;
+      category: string;
+      title: string;
+      description: string;
+      status: string;
+      admin_notes: string | null;
+      tenant_name: string | null;
+      tenant_phone: string | null;
+      owner_name: string | null;
+      property_name: string | null;
+      created_at: string;
+    }[]
+  >('/admin/support-cases', { params: status ? { status } : undefined });
+  return data;
+}
+
+export async function updateAdminSupportCase(
+  caseId: string,
+  body: { status?: string; adminNotes?: string },
+) {
+  const { data } = await api.patch(`/admin/support-cases/${caseId}`, body);
   return data;
 }
 
@@ -299,6 +887,11 @@ export async function fetchComplaintCategories() {
 
 export async function fetchComplaints(propertyId?: string) {
   const { data } = await api.get('/operations/complaints', { params: { propertyId } });
+  return data;
+}
+
+export async function fetchOpenComplaintsCount() {
+  const { data } = await api.get<{ count: number }>('/operations/complaints/open-count');
   return data;
 }
 

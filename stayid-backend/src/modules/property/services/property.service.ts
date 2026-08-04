@@ -2,6 +2,7 @@ import { BadRequestException, ForbiddenException, Injectable, NotFoundException 
 import * as bcrypt from 'bcrypt';
 import { BedStatus } from '@prisma/client';
 import { AuthUser, isAdmin } from '../../../shared/types/auth-user';
+import { PrismaService } from '../../../database/prisma.service';
 import { CreatePropertyDto } from '../dto/create-property.dto';
 import { CreateRoomDto } from '../dto/create-room.dto';
 import { UpdatePropertyDto } from '../dto/update-property.dto';
@@ -14,7 +15,10 @@ import { PropertyRepository } from '../repositories/property.repository';
 
 @Injectable()
 export class PropertyService {
-  constructor(private readonly repo: PropertyRepository) {}
+  constructor(
+    private readonly repo: PropertyRepository,
+    private readonly prisma: PrismaService,
+  ) {}
 
   create(dto: CreatePropertyDto, user: AuthUser) {
     const ownerId = isAdmin(user) ? dto.ownerId : user.ownerId;
@@ -32,6 +36,7 @@ export class PropertyService {
       city: dto.city,
       state: dto.state,
       pincode: dto.pincode,
+      approvalStatus: isAdmin(user) ? 'APPROVED' : 'PENDING',
     });
   }
 
@@ -46,10 +51,17 @@ export class PropertyService {
     });
   }
 
-  list(user: AuthUser) {
+  async list(user: AuthUser) {
     const ownerId = isAdmin(user) ? undefined : user.ownerId ?? undefined;
     if (!isAdmin(user) && !ownerId) return [];
-    return this.repo.findAllActive(ownerId);
+    let propertyIds: string[] | undefined;
+    const subOwner = await this.prisma.subOwner.findUnique({
+      where: { authUserId: user.sub },
+    });
+    if (subOwner?.isActive && subOwner.propertyIds.length > 0) {
+      propertyIds = subOwner.propertyIds;
+    }
+    return this.repo.findAllActive(ownerId, propertyIds, { forAdmin: isAdmin(user) });
   }
 
   async assertPropertyAccess(propertyId: string, user: AuthUser) {
@@ -59,17 +71,36 @@ export class PropertyService {
     }
   }
 
-  async listRooms(propertyId: string, user: AuthUser) {
+  async listRooms(propertyId: string, user: AuthUser, checkinUserId?: string) {
     await this.assertPropertyAccess(propertyId, user);
-    const rooms = await this.repo.findRoomsWithOccupancy(propertyId);
+    const [rooms, [occupancyByRoom, reservedByRoom]] = await Promise.all([
+      this.repo.findRoomsWithOccupancy(propertyId),
+      this.repo.roomSlotCounts(propertyId, checkinUserId),
+    ]);
+
+    const occupiedMap = new Map(
+      occupancyByRoom.map((r) => [r.roomId, r._count._all]),
+    );
+    const reservedMap = new Map(
+      reservedByRoom.map((r) => [r.roomId, r._count._all]),
+    );
+
     return rooms.map((room) => {
       const stay = room.stays[0];
+      const occupied_count = occupiedMap.get(room.roomId) ?? 0;
+      const pending_checkins = reservedMap.get(room.roomId) ?? 0;
+      const available_slots = Math.max(0, room.capacity - occupied_count - pending_checkins);
+
       return {
         room_id: room.roomId,
         room_number: room.roomNumber,
         floor: room.floor,
         capacity: room.capacity,
+        occupied_count,
+        pending_checkins,
+        available_slots,
         monthly_rent: Number(room.monthlyRent),
+        deposit_amount: Number(room.depositAmount),
         status: room.status,
         tenant: stay
           ? {

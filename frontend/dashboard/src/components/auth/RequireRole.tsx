@@ -11,10 +11,23 @@ export function RequireRole({
   const roles = useSessionStore((s) => s.roles);
   const sessionRole = useSessionStore((s) => s.role);
 
-  const allowed = roles.length > 0 ? roles.includes(role) : sessionRole === role;
+  const ownerAllowed =
+    role === 'OWNER' && (roles.includes('OWNER') || roles.includes('SUB_OWNER'));
+  const adminAllowed = role === 'ADMIN' && roles.includes('ADMIN');
+  const allowed =
+    roles.length > 0
+      ? ownerAllowed || adminAllowed
+      : sessionRole === role;
 
   if (!allowed) {
-    const fallback = roles.includes('ADMIN') ? '/admin' : roles.includes('OWNER') ? '/owner' : '/login';
+    if (role === 'ADMIN') {
+      return <Navigate to="/console/access" replace state={{ adminRequired: true }} />;
+    }
+    const fallback = roles.includes('ADMIN')
+      ? '/admin'
+      : roles.includes('OWNER') || roles.includes('SUB_OWNER')
+        ? '/owner'
+        : '/login';
     return <Navigate to={fallback} replace />;
   }
 

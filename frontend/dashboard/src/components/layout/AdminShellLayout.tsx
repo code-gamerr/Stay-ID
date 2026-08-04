@@ -1,44 +1,15 @@
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import {
-  ShieldCheck,
-  BarChart3,
-  AlertOctagon,
-  UserCheck,
-  Key,
-  FileText,
-  Menu,
-  X,
-  Shield,
-  LogOut,
-} from 'lucide-react';
+import { Menu, X, Shield, LogOut } from 'lucide-react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { cn } from '../../lib/cn';
 import { logoutSession } from '../../lib/logout';
 import { useSessionStore } from '../../store/session';
+import { adminNavSections, type AdminNavSection } from '../../features/admin/config/navigation';
 import { AnimatedOutlet } from '../motion/AnimatedOutlet';
 import { ease, slideSidebar } from '../motion/motion';
 
-type NavItem = { to: string; label: string };
-
-const iconMap: Record<string, typeof ShieldCheck> = {
-  overview: ShieldCheck,
-  fraud: AlertOctagon,
-  threat: AlertOctagon,
-  verification: UserCheck,
-  properties: FileText,
-  analytics: BarChart3,
-  audit: Key,
-  risk: Shield,
-  moderation: FileText,
-};
-
-function getIcon(label: string) {
-  const key = Object.keys(iconMap).find((k) => label.toLowerCase().includes(k));
-  return key ? iconMap[key] : FileText;
-}
-
-function LogoutButton({ className, onDone }: { className?: string; onDone?: () => void }) {
+function SidebarLogoutButton({ className, onDone }: { className?: string; onDone?: () => void }) {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
 
@@ -65,63 +36,148 @@ function LogoutButton({ className, onDone }: { className?: string; onDone?: () =
   );
 }
 
-export function AdminShellLayout({ nav }: { nav: NavItem[] }) {
-  const [mobileOpen, setMobileOpen] = useState(false);
+function AdminHeaderBar({ onOpenMenu }: { onOpenMenu: () => void }) {
+  const navigate = useNavigate();
   const email = useSessionStore((s) => s.email);
+  const [loading, setLoading] = useState(false);
 
-  const sidebar = (onNavigate?: () => void) => (
-    <nav className="sidebar-scroll flex-1 overflow-y-auto px-3 py-4">
-      {nav.map((item, i) => {
-        const Icon = getIcon(item.label);
-        return (
-          <motion.div
-            key={item.to}
-            initial={{ opacity: 0, x: -8 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: i * 0.04, ease }}
-          >
-            <NavLink
-              to={item.to}
-              end={item.to === '/admin'}
-              onClick={onNavigate}
-              className={({ isActive }) =>
-                cn(
-                  'group relative mb-0.5 flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm transition-all',
-                  isActive
-                    ? 'font-semibold text-white'
-                    : 'text-slate-400 hover:bg-white/5 hover:text-slate-200',
-                )
-              }
-            >
-              {({ isActive }) => (
-                <>
-                  {isActive && (
-                    <motion.span
-                      layoutId="admin-nav-indicator"
-                      className="absolute inset-0 rounded-xl bg-gradient-to-r from-admin/50 to-violet-500/20 ring-1 ring-white/10"
-                      transition={{ type: 'spring', stiffness: 380, damping: 30 }}
-                    />
-                  )}
-                  <Icon size={16} className="relative shrink-0" />
-                  <span className="relative">{item.label}</span>
-                </>
-              )}
-            </NavLink>
-          </motion.div>
-        );
-      })}
-    </nav>
-  );
+  async function handleLogout() {
+    setLoading(true);
+    await logoutSession();
+    navigate('/console/access?logout=1', { replace: true });
+  }
 
   return (
-    <div className="flex h-screen overflow-hidden bg-gradient-to-br from-slate-50 via-indigo-50/30 to-slate-100">
+    <header className="safe-top z-30 shrink-0 border-b border-line/60 bg-white/95 px-4 py-3 shadow-sm backdrop-blur-xl lg:px-8">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
+          <button
+            type="button"
+            className="touch-btn shrink-0 rounded-xl border border-line bg-white p-2.5 text-ink lg:hidden"
+            onClick={onOpenMenu}
+            aria-label="Open menu"
+          >
+            <Menu size={20} />
+          </button>
+          <div className="min-w-0">
+            <p className="truncate font-display text-sm font-bold text-ink sm:text-base">
+              <span className="sm:hidden">Admin</span>
+              <span className="hidden sm:inline">Platform administration</span>
+            </p>
+            <p className="truncate text-xs text-ink-muted lg:hidden">StayID Admin console</p>
+          </div>
+        </div>
+
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+          {email ? (
+            <div className="hidden max-w-[180px] text-right md:block">
+              <p className="truncate text-sm font-semibold text-ink" title={email}>
+                {email}
+              </p>
+              <p className="truncate text-xs text-ink-muted">Administrator</p>
+            </div>
+          ) : null}
+          <motion.div
+            whileHover={{ scale: 1.05 }}
+            className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-admin to-indigo-600 text-white shadow-md sm:flex"
+          >
+            <Shield size={16} />
+          </motion.div>
+          <button
+            type="button"
+            onClick={() => void handleLogout()}
+            disabled={loading}
+            className="touch-btn flex items-center gap-2 rounded-xl border border-line bg-white px-3 py-2 text-sm font-semibold text-ink shadow-sm transition hover:bg-paper disabled:opacity-60 sm:px-4"
+          >
+            <LogOut size={16} className="text-ink-muted" />
+            <span className="hidden sm:inline">{loading ? 'Signing out…' : 'Log out'}</span>
+          </button>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+function AdminSidebarNav({
+  sections,
+  onNavigate,
+}: {
+  sections: AdminNavSection[];
+  onNavigate?: () => void;
+}) {
+  return (
+    <nav className="sidebar-scroll flex-1 overflow-y-auto px-3 py-4">
+      {sections.map((section, si) => (
+        <motion.div
+          key={section.title}
+          className="mb-5"
+          initial={{ opacity: 0, x: -8 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ delay: si * 0.04, ease }}
+        >
+          <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-widest text-indigo-300/70">
+            {section.title}
+          </p>
+          <ul className="space-y-0.5">
+            {section.items.map((item) => {
+              const Icon = item.icon;
+              return (
+                <li key={item.to}>
+                  <NavLink
+                    to={item.to}
+                    end={item.to === '/admin'}
+                    onClick={onNavigate}
+                    className={({ isActive }) =>
+                      cn(
+                        'group relative flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm transition-all',
+                        isActive
+                          ? 'font-semibold text-white'
+                          : 'text-slate-400 hover:bg-white/5 hover:text-slate-200',
+                      )
+                    }
+                  >
+                    {({ isActive }) => (
+                      <>
+                        {isActive && (
+                          <motion.span
+                            layoutId="admin-nav-indicator"
+                            className="absolute inset-0 rounded-xl bg-gradient-to-r from-admin/50 to-indigo-500/20 ring-1 ring-white/10"
+                            transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                          />
+                        )}
+                        <Icon size={16} className="relative shrink-0" />
+                        <span className="relative">{item.label}</span>
+                      </>
+                    )}
+                  </NavLink>
+                </li>
+              );
+            })}
+          </ul>
+        </motion.div>
+      ))}
+    </nav>
+  );
+}
+
+export function AdminShellLayout({
+  sections = adminNavSections,
+}: {
+  /** @deprecated prefer default grouped sections */
+  nav?: { to: string; label: string }[];
+  sections?: AdminNavSection[];
+}) {
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  return (
+    <div className="flex h-screen overflow-hidden bg-gradient-to-br from-slate-50 via-indigo-50/25 to-slate-100">
       <motion.aside
         className="hidden w-[272px] shrink-0 flex-col overflow-hidden bg-gradient-to-b from-slate-900 via-indigo-950 to-slate-950 lg:flex"
         {...slideSidebar}
       >
         <div className="shrink-0 border-b border-white/10 px-5 py-6">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-admin to-violet-500 text-white shadow-lg shadow-indigo-500/30">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-admin to-indigo-500 text-white shadow-lg shadow-admin/25">
               <Shield size={20} />
             </div>
             <div>
@@ -130,9 +186,9 @@ export function AdminShellLayout({ nav }: { nav: NavItem[] }) {
             </div>
           </div>
         </div>
-        {sidebar()}
+        <AdminSidebarNav sections={sections} />
         <div className="shrink-0 border-t border-white/10 p-4">
-          <LogoutButton />
+          <SidebarLogoutButton />
         </div>
       </motion.aside>
 
@@ -159,9 +215,9 @@ export function AdminShellLayout({ nav }: { nav: NavItem[] }) {
                   <X size={20} />
                 </button>
               </div>
-              {sidebar(() => setMobileOpen(false))}
+              <AdminSidebarNav sections={sections} onNavigate={() => setMobileOpen(false)} />
               <div className="shrink-0 border-t border-white/10 p-4">
-                <LogoutButton onDone={() => setMobileOpen(false)} />
+                <SidebarLogoutButton onDone={() => setMobileOpen(false)} />
               </div>
             </motion.aside>
           </>
@@ -169,33 +225,8 @@ export function AdminShellLayout({ nav }: { nav: NavItem[] }) {
       </AnimatePresence>
 
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-        <header className="safe-top shrink-0 z-30 glass border-b border-line/60 px-4 py-3 lg:px-8">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex min-w-0 flex-1 items-center gap-2">
-              <button
-                type="button"
-                className="touch-btn shrink-0 rounded-xl border border-line p-2.5 lg:hidden"
-                onClick={() => setMobileOpen(true)}
-                aria-label="Open menu"
-              >
-                <Menu size={20} />
-              </button>
-              <p className="truncate font-display text-sm font-bold text-ink sm:text-base">
-                <span className="sm:hidden">Admin</span>
-                <span className="hidden sm:inline">Platform administration</span>
-              </p>
-            </div>
-            <div className="flex shrink-0 items-center gap-2">
-              {email && (
-                <p className="hidden max-w-[120px] truncate text-xs text-ink-muted md:block" title={email}>
-                  {email}
-                </p>
-              )}
-              <LogoutButton className="touch-btn w-auto border-line bg-white px-3 py-2 text-ink hover:bg-paper sm:px-4" />
-            </div>
-          </div>
-        </header>
-        <main className="flex-1 overflow-y-auto overflow-x-hidden p-4 lg:p-8">
+        <AdminHeaderBar onOpenMenu={() => setMobileOpen(true)} />
+        <main className="scroll-container flex-1 overflow-y-auto overflow-x-hidden p-4 lg:p-8">
           <AnimatedOutlet />
         </main>
       </div>

@@ -16,9 +16,10 @@ import { generateDeliveryToken, hashDeliveryToken } from '../../../shared/utils/
 import { AdminOwnersRepository } from '../../admin/repositories/admin-owners.repository';
 import { ContactSalesDto } from '../dto/contact-sales.dto';
 import { CreateSignupDto } from '../dto/create-signup.dto';
-import { planAmountPaise, planLabel } from '../signup-pricing';
+import { planLabel } from '../signup-pricing';
 import { GoogleSheetsService } from './google-sheets.service';
 import { PaymentService } from './payment.service';
+import { SubscriptionPlanService } from './subscription-plan.service';
 import type { RazorpayWebhookPayload } from '../types/razorpay-webhook';
 
 const DELIVERY_TTL_HOURS = 24;
@@ -33,24 +34,24 @@ export class SignupService {
     private readonly sheets: GoogleSheetsService,
     private readonly payment: PaymentService,
     private readonly config: ConfigService,
+    private readonly subscriptionPlans: SubscriptionPlanService,
   ) {}
 
-  getPublicConfig() {
+  async getPublicConfig() {
     const mode = this.payment.mode();
+    const { catalog, plans } = await this.subscriptionPlans.getPublicSignupConfig();
+    const maxAnnualDiscount = catalog.reduce(
+      (max, plan) => Math.max(max, plan.annual_discount_percent),
+      0,
+    );
+
     return {
       payment_mode: mode,
       razorpay_key_id: mode === 'razorpay' ? this.payment.razorpayKeyId() : null,
       razorpay_configured: this.payment.hasRazorpayKeys(),
-      plans: {
-        starter: {
-          monthly_inr: 999,
-          annual_inr: Math.round(999 * 12 * 0.8),
-        },
-        growth: {
-          monthly_inr: 2499,
-          annual_inr: Math.round(2499 * 12 * 0.8),
-        },
-      },
+      plans,
+      catalog,
+      max_annual_discount_percent: maxAnnualDiscount,
       credential_ttl_hours: DELIVERY_TTL_HOURS,
     };
   }
@@ -104,7 +105,7 @@ export class SignupService {
       throw new ConflictException('This phone number is already registered.');
     }
 
-    const amountPaise = planAmountPaise(dto.plan, dto.billingCycle);
+    const amountPaise = await this.subscriptionPlans.planAmountPaise(dto.plan, dto.billingCycle);
 
     const pending = await this.prisma.ownerSignup.findFirst({
       where: { email },

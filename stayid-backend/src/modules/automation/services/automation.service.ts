@@ -54,7 +54,7 @@ export class AutomationService {
     });
   }
 
-  listLogs(user: AuthUser) {
+  listLogs(_user: AuthUser) {
     return this.prisma.notificationLog.findMany({
       orderBy: { sentAt: 'desc' },
       take: 50,

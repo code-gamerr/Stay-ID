@@ -9,13 +9,16 @@ import { OwnerRoomsPage } from '../features/owner/pages/OwnerRoomsPage';
 import { OwnerTenantProfilePage } from '../features/owner/pages/OwnerTenantProfilePage';
 import { OwnerTenantRegistrationPage } from '../features/owner/pages/OwnerTenantRegistrationPage';
 import { OwnerPendingCheckinsPage } from '../features/owner/pages/OwnerPendingCheckinsPage';
+import { OwnerPaymentSummaryPage } from '../features/owner/pages/OwnerPaymentSummaryPage';
 import { OwnerPropertiesPage } from '../features/owner/pages/OwnerPropertiesPage';
 import { OwnerAmenitiesPage } from '../features/owner/pages/OwnerAmenitiesPage';
 import { OwnerStayHistoryPage } from '../features/owner/pages/OwnerStayHistoryPage';
 import { OwnerReportsPage } from '../features/owner/pages/OwnerReportsPage';
 import { OwnerSettingsPage } from '../features/owner/pages/OwnerSettingsPage';
+import { OwnerSecurityPage } from '../features/owner/pages/OwnerSecurityPage';
 import { OwnerCheckinPage } from '../features/owner/pages/OwnerCheckinPage';
 import { OwnerTenantsPage } from '../features/owner/pages/OwnerTenantsPage';
+import { OwnerSubOwnersPage } from '../features/owner/pages/OwnerSubOwnersPage';
 import {
   OwnerAutomationPage,
   OwnerBedsPage,
@@ -59,9 +62,12 @@ export const ownerRoutes: RouteObject = {
     { path: 'communication', element: <OwnerCommunicationPage /> },
     { path: 'stay-history', element: <OwnerStayHistoryPage /> },
     { path: 'payments', element: <OwnerPaymentsPage /> },
+    { path: 'payment-summary', element: <OwnerPaymentSummaryPage /> },
     { path: 'reports', element: <OwnerReportsPage /> },
     { path: 'fraud-report', element: <OwnerFraudReportPage /> },
     { path: 'account/profile', element: <OwnerSettingsPage /> },
-    { path: 'account/settings', element: <OwnerSettingsPage /> },
+    { path: 'account/settings', element: <Navigate to="/owner/account/profile" replace /> },
+    { path: 'account/security', element: <OwnerSecurityPage /> },
+    { path: 'account/sub-owners', element: <OwnerSubOwnersPage /> },
   ],
 };

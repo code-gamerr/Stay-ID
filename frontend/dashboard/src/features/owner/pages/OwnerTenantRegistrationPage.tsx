@@ -1,8 +1,18 @@
-import { FormEvent, useState } from 'react';
+import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { Search, ShieldCheck, UserCheck, ArrowRight, Upload } from 'lucide-react';
-import { useMutation } from '@tanstack/react-query';
+import { Link, useNavigate, useLocation, useSearchParams } from 'react-router-dom';
+import { Search, ShieldCheck, UserCheck, Upload } from 'lucide-react';
+import {
+  RegistrationAgeDisplay,
+  RegistrationFieldGrid,
+  RegistrationPhotoUpload,
+  RegistrationSection,
+  RegistrationSelect,
+  RegistrationTextField,
+} from '../../../components/owner/ManualRegistrationForm';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { fetchTenantAccommodationHistory } from '../../../api/queries';
+import { TenantAccommodationHistory } from '../../../components/owner/TenantAccommodationHistory';
 import { Button } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
 import { PageHeader } from '../../../components/layout/PageHeader';
@@ -10,9 +20,28 @@ import { EmptyState } from '../../../components/ui/EmptyState';
 import { useTenantLookup } from '../../../hooks/useTenantLookup';
 import { api } from '../../../lib/api';
 import { uploadTenantDocument } from '../../../lib/documents';
+import { ageFromDob } from '../../../lib/age-from-dob';
 import { buildRegisterTenantBody, getApiErrorMessage } from '../../../lib/register-tenant';
+import {
+  isValidEmail,
+  OCCUPATION_OTHER,
+  resolveOccupationValue,
+  TENANT_OCCUPATION_OPTIONS,
+} from '../../../lib/tenant-occupations';
+import {
+  clearRegisterAadhaarSearch,
+  normalizeAadhaarInput,
+  readRegisterAadhaarSearch,
+  saveRegisterAadhaarSearch,
+} from '../../../lib/register-aadhaar-search';
 import { ease } from '../../../components/motion/motion';
 import type { TenantSummary } from '../../../types/tenant';
+
+function readInitialAadhaar(searchParam: string | null): string {
+  const fromUrl = searchParam ? normalizeAadhaarInput(searchParam) : '';
+  if (fromUrl.length === 12) return fromUrl;
+  return readRegisterAadhaarSearch();
+}
 
 function registerTenantFields(state: {
   wizardName: string;
@@ -22,7 +51,7 @@ function registerTenantFields(state: {
   wizardDob: string;
   wizardGender: string;
   wizardFatherName: string;
-  wizardOccupation: string;
+  wizardOccupation?: string;
   wizardAddressLine1: string;
   wizardAddressLine2: string;
   wizardCity: string;
@@ -53,13 +82,20 @@ function registerTenantFields(state: {
 export function OwnerTenantRegistrationPage() {
   const navigate = useNavigate();
   const location = useLocation();
+  const [searchParams] = useSearchParams();
   const isManual = location.pathname.endsWith('/manual');
   const lookup = useTenantLookup();
 
-  const [aadhaar, setAadhaar] = useState('');
+  const [aadhaar, setAadhaar] = useState(() => readInitialAadhaar(searchParams.get('aadhaar')));
   const [profile, setProfile] = useState<TenantSummary | null>(null);
   const [notFound, setNotFound] = useState(false);
   const [showManualPopup, setShowManualPopup] = useState(false);
+
+  const accommodation = useQuery({
+    queryKey: ['tenant-accommodation', profile?.user_id],
+    queryFn: () => fetchTenantAccommodationHistory(profile!.user_id),
+    enabled: Boolean(profile?.user_id),
+  });
 
   const register = useMutation({
     mutationFn: async (body: Record<string, string | undefined>) => {
@@ -68,22 +104,75 @@ export function OwnerTenantRegistrationPage() {
     },
   });
 
+  const lastSearchedRef = useRef('');
+
+  const applySearchResult = useCallback((value: string, result: { found: boolean; tenant: TenantSummary | null }) => {
+    if (result.found && result.tenant) {
+      setProfile(result.tenant);
+      setNotFound(false);
+      setShowManualPopup(false);
+    } else {
+      setProfile(null);
+      setNotFound(true);
+      setWizardAadhaar(value);
+      setShowManualPopup(true);
+    }
+  }, []);
+
+  const runSearch = useCallback(
+    (value: string, force = false) => {
+      if (value.length !== 12) return;
+      if (!force && value === lastSearchedRef.current) return;
+      lastSearchedRef.current = value;
+      setNotFound(false);
+      setProfile(null);
+      lookup.mutate(value, {
+        onSuccess: (result) => applySearchResult(value, result),
+        onError: () => {
+          lastSearchedRef.current = '';
+        },
+      });
+    },
+    [lookup, applySearchResult],
+  );
+
+  const updateAadhaar = useCallback((raw: string) => {
+    const digits = normalizeAadhaarInput(raw);
+    setAadhaar(digits);
+    if (digits.length === 12) {
+      saveRegisterAadhaarSearch(digits);
+    } else if (digits.length === 0) {
+      clearRegisterAadhaarSearch();
+    }
+  }, []);
+
+  useEffect(() => {
+    if (aadhaar.length < 12) {
+      lastSearchedRef.current = '';
+      setProfile(null);
+      setNotFound(false);
+      setShowManualPopup(false);
+      return;
+    }
+
+    const timer = window.setTimeout(() => runSearch(aadhaar), 400);
+    return () => window.clearTimeout(timer);
+  }, [aadhaar, runSearch]);
+
+  function goToCheckIn(userId: string) {
+    clearRegisterAadhaarSearch();
+    navigate(`/owner/check-in?userId=${userId}`);
+  }
+
+  function goToProfile(userId: string) {
+    saveRegisterAadhaarSearch(aadhaar);
+    navigate(`/owner/tenants/${userId}`);
+  }
+
   function handleSearch(e: FormEvent) {
     e.preventDefault();
-    setNotFound(false);
-    setProfile(null);
-    lookup.mutate(aadhaar, {
-      onSuccess: (result) => {
-        if (result.found && result.tenant) {
-          setProfile(result.tenant);
-          setShowManualPopup(false);
-        } else {
-          setNotFound(true);
-          setWizardAadhaar(aadhaar);
-          setShowManualPopup(true);
-        }
-      },
-    });
+    lastSearchedRef.current = '';
+    runSearch(aadhaar, true);
   }
 
   const [step, setStep] = useState(0);
@@ -101,14 +190,24 @@ export function OwnerTenantRegistrationPage() {
   const [wizardPincode, setWizardPincode] = useState('');
   const [wizardEmergencyName, setWizardEmergencyName] = useState('');
   const [wizardEmergencyPhone, setWizardEmergencyPhone] = useState('');
-  const [wizardOccupation, setWizardOccupation] = useState('');
+  const [wizardOccupationSelect, setWizardOccupationSelect] = useState('');
+  const [wizardOccupationOther, setWizardOccupationOther] = useState('');
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [aadhaarFile, setAadhaarFile] = useState<File | null>(null);
   const [panFile, setPanFile] = useState<File | null>(null);
   const [uploadError, setUploadError] = useState<string>();
 
+  const wizardAge = useMemo(() => ageFromDob(wizardDob), [wizardDob]);
+  const wizardOccupation = resolveOccupationValue(wizardOccupationSelect, wizardOccupationOther);
+  const photoPreviewUrl = useMemo(
+    () => (photoFile ? URL.createObjectURL(photoFile) : null),
+    [photoFile],
+  );
+
   async function completeRegistration(userId: string) {
     setUploadError(undefined);
     try {
+      if (photoFile) await uploadTenantDocument(userId, photoFile, 'PROFILE_PHOTO');
       if (aadhaarFile) await uploadTenantDocument(userId, aadhaarFile, 'AADHAAR');
       if (panFile) await uploadTenantDocument(userId, panFile, 'PAN');
       navigate(`/owner/tenants/${userId}`);
@@ -118,15 +217,26 @@ export function OwnerTenantRegistrationPage() {
     }
   }
 
-  const canContinueBasic =
-    wizardName.trim().length > 1 &&
-    wizardFatherName.trim().length > 1 &&
-    wizardPhone.trim().length >= 10 &&
-    wizardAadhaar.length === 12 &&
+  const occupationValid =
+    Boolean(wizardOccupationSelect) &&
+    (wizardOccupationSelect !== OCCUPATION_OTHER || wizardOccupationOther.trim().length >= 2);
+
+  const addressValid =
     wizardAddressLine1.trim().length > 3 &&
     wizardCity.trim().length > 1 &&
     wizardState.trim().length > 1 &&
     wizardPincode.trim().length === 6;
+
+  const canContinuePopup =
+    wizardName.trim().length > 1 &&
+    wizardFatherName.trim().length > 1 &&
+    isValidEmail(wizardEmail) &&
+    wizardPhone.trim().length >= 10 &&
+    wizardAadhaar.length === 12 &&
+    addressValid;
+
+  const canContinueManual =
+    canContinuePopup && occupationValid && Boolean(photoFile);
 
   if (isManual) {
     return (
@@ -136,176 +246,175 @@ export function OwnerTenantRegistrationPage() {
           description="Create a new tenant profile in StayID."
         />
         {step === 0 && (
-          <Card className="space-y-4 p-6">
-            <p className="text-sm font-semibold text-ink">Personal details</p>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <label className="text-sm block">
-                <span className="mb-1.5 block font-semibold">Full name</span>
-                <input
-                  required
-                  className="w-full rounded-xl border border-line px-3 py-2.5 text-sm"
-                  value={wizardName}
-                  onChange={(e) => setWizardName(e.target.value)}
-                />
-              </label>
-              <label className="text-sm block">
-                <span className="mb-1.5 block font-semibold">Father's name</span>
-                <input
-                  required
-                  className="w-full rounded-xl border border-line px-3 py-2.5 text-sm"
-                  value={wizardFatherName}
-                  onChange={(e) => setWizardFatherName(e.target.value)}
-                />
-              </label>
-              <label className="text-sm block">
-                <span className="mb-1.5 block font-semibold">Date of birth</span>
-                <input
-                  type="date"
-                  className="w-full rounded-xl border border-line px-3 py-2.5 text-sm"
-                  value={wizardDob}
-                  onChange={(e) => setWizardDob(e.target.value)}
-                />
-              </label>
-              <label className="text-sm block">
-                <span className="mb-1.5 block font-semibold">Gender</span>
-                <select
-                  className="w-full rounded-xl border border-line px-3 py-2.5 text-sm"
-                  value={wizardGender}
-                  onChange={(e) => setWizardGender(e.target.value as 'MALE' | 'FEMALE' | 'OTHER' | '')}
-                >
-                  <option value="">Select</option>
-                  <option value="MALE">Male</option>
-                  <option value="FEMALE">Female</option>
-                  <option value="OTHER">Other</option>
-                </select>
-              </label>
+          <Card className="p-6 sm:p-8">
+            <div className="space-y-8">
+              <RegistrationSection title="Personal details">
+                <div className="grid gap-6 lg:grid-cols-[7.5rem_minmax(0,1fr)] lg:items-start lg:gap-8">
+                  <RegistrationPhotoUpload
+                    className="mx-auto lg:mx-0"
+                    previewUrl={photoPreviewUrl}
+                    fileName={photoFile?.name ?? null}
+                    onFileChange={setPhotoFile}
+                  />
+                  <RegistrationFieldGrid>
+                    <RegistrationTextField
+                      colSpan={2}
+                      label="Full name"
+                      required
+                      value={wizardName}
+                      onChange={(e) => setWizardName(e.target.value)}
+                    />
+                    <RegistrationTextField
+                      label="Father's name"
+                      required
+                      value={wizardFatherName}
+                      onChange={(e) => setWizardFatherName(e.target.value)}
+                    />
+                    <RegistrationTextField
+                      label="Date of birth"
+                      type="date"
+                      value={wizardDob}
+                      onChange={(e) => setWizardDob(e.target.value)}
+                    />
+                    <RegistrationAgeDisplay label="Age" age={wizardAge} />
+                    <RegistrationSelect
+                      label="Gender"
+                      value={wizardGender}
+                      onChange={(e) =>
+                        setWizardGender(e.target.value as 'MALE' | 'FEMALE' | 'OTHER' | '')
+                      }
+                    >
+                      <option value="">Select gender</option>
+                      <option value="MALE">Male</option>
+                      <option value="FEMALE">Female</option>
+                      <option value="OTHER">Other</option>
+                    </RegistrationSelect>
+                  </RegistrationFieldGrid>
+                </div>
+              </RegistrationSection>
+
+              <RegistrationSection title="Contact details">
+                <RegistrationFieldGrid>
+                  <RegistrationTextField
+                    label="Email"
+                    type="email"
+                    required
+                    value={wizardEmail}
+                    onChange={(e) => setWizardEmail(e.target.value)}
+                  />
+                  <RegistrationTextField
+                    label="Phone"
+                    required
+                    value={wizardPhone}
+                    onChange={(e) => setWizardPhone(e.target.value)}
+                  />
+                  <RegistrationTextField
+                    label="Aadhaar"
+                    required
+                    maxLength={12}
+                    inputMode="numeric"
+                    value={wizardAadhaar}
+                    onChange={(e) => setWizardAadhaar(e.target.value.replace(/\D/g, ''))}
+                  />
+                  <RegistrationSelect
+                    label="Occupation"
+                    required
+                    value={wizardOccupationSelect}
+                    onChange={(e) => setWizardOccupationSelect(e.target.value)}
+                  >
+                    <option value="">Select occupation</option>
+                    {TENANT_OCCUPATION_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </RegistrationSelect>
+                  {wizardOccupationSelect === OCCUPATION_OTHER && (
+                    <RegistrationTextField
+                      colSpan={2}
+                      label="Specify occupation"
+                      required
+                      placeholder="e.g. Chartered accountant, chef, freelancer…"
+                      value={wizardOccupationOther}
+                      onChange={(e) => setWizardOccupationOther(e.target.value)}
+                    />
+                  )}
+                </RegistrationFieldGrid>
+              </RegistrationSection>
+
+              <RegistrationSection title="Address details">
+                <RegistrationFieldGrid>
+                  <RegistrationTextField
+                    colSpan={2}
+                    label="Address line 1"
+                    required
+                    value={wizardAddressLine1}
+                    onChange={(e) => setWizardAddressLine1(e.target.value)}
+                  />
+                  <RegistrationTextField
+                    colSpan={2}
+                    label="Address line 2"
+                    value={wizardAddressLine2}
+                    onChange={(e) => setWizardAddressLine2(e.target.value)}
+                  />
+                  <RegistrationTextField
+                    label="City"
+                    required
+                    value={wizardCity}
+                    onChange={(e) => setWizardCity(e.target.value)}
+                  />
+                  <RegistrationTextField
+                    label="State"
+                    required
+                    value={wizardState}
+                    onChange={(e) => setWizardState(e.target.value)}
+                  />
+                  <RegistrationTextField
+                    label="Pincode"
+                    required
+                    maxLength={6}
+                    inputMode="numeric"
+                    value={wizardPincode}
+                    onChange={(e) => setWizardPincode(e.target.value.replace(/\D/g, ''))}
+                  />
+                </RegistrationFieldGrid>
+              </RegistrationSection>
+
+              <RegistrationSection title="Emergency contact">
+                <RegistrationFieldGrid>
+                  <RegistrationTextField
+                    label="Contact name"
+                    value={wizardEmergencyName}
+                    onChange={(e) => setWizardEmergencyName(e.target.value)}
+                  />
+                  <RegistrationTextField
+                    label="Contact phone"
+                    inputMode="numeric"
+                    value={wizardEmergencyPhone}
+                    onChange={(e) => setWizardEmergencyPhone(e.target.value.replace(/\D/g, ''))}
+                  />
+                </RegistrationFieldGrid>
+              </RegistrationSection>
             </div>
 
-            <p className="text-sm font-semibold text-ink">Contact details</p>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <label className="text-sm block">
-                <span className="mb-1.5 block font-semibold">Email</span>
-                <input
-                  type="email"
-                  className="w-full rounded-xl border border-line px-3 py-2.5 text-sm"
-                  value={wizardEmail}
-                  onChange={(e) => setWizardEmail(e.target.value)}
-                />
-              </label>
-              <label className="text-sm block">
-                <span className="mb-1.5 block font-semibold">Phone</span>
-                <input
-                  required
-                  className="w-full rounded-xl border border-line px-3 py-2.5 text-sm"
-                  value={wizardPhone}
-                  onChange={(e) => setWizardPhone(e.target.value)}
-                />
-              </label>
-              <label className="text-sm block">
-                <span className="mb-1.5 block font-semibold">Aadhaar</span>
-                <input
-                  required
-                  maxLength={12}
-                  className="w-full rounded-xl border border-line px-3 py-2.5 text-sm"
-                  value={wizardAadhaar}
-                  onChange={(e) => setWizardAadhaar(e.target.value.replace(/\D/g, ''))}
-                />
-              </label>
-              <label className="text-sm block">
-                <span className="mb-1.5 block font-semibold">Occupation</span>
-                <input
-                  className="w-full rounded-xl border border-line px-3 py-2.5 text-sm"
-                  value={wizardOccupation}
-                  onChange={(e) => setWizardOccupation(e.target.value)}
-                />
-              </label>
-            </div>
-
-            <p className="text-sm font-semibold text-ink">Address details</p>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <label className="text-sm block sm:col-span-2">
-                <span className="mb-1.5 block font-semibold">Address line 1</span>
-                <input
-                  required
-                  className="w-full rounded-xl border border-line px-3 py-2.5 text-sm"
-                  value={wizardAddressLine1}
-                  onChange={(e) => setWizardAddressLine1(e.target.value)}
-                />
-              </label>
-              <label className="text-sm block sm:col-span-2">
-                <span className="mb-1.5 block font-semibold">Address line 2</span>
-                <input
-                  className="w-full rounded-xl border border-line px-3 py-2.5 text-sm"
-                  value={wizardAddressLine2}
-                  onChange={(e) => setWizardAddressLine2(e.target.value)}
-                />
-              </label>
-              <label className="text-sm block">
-                <span className="mb-1.5 block font-semibold">City</span>
-                <input
-                  required
-                  className="w-full rounded-xl border border-line px-3 py-2.5 text-sm"
-                  value={wizardCity}
-                  onChange={(e) => setWizardCity(e.target.value)}
-                />
-              </label>
-              <label className="text-sm block">
-                <span className="mb-1.5 block font-semibold">State</span>
-                <input
-                  required
-                  className="w-full rounded-xl border border-line px-3 py-2.5 text-sm"
-                  value={wizardState}
-                  onChange={(e) => setWizardState(e.target.value)}
-                />
-              </label>
-              <label className="text-sm block">
-                <span className="mb-1.5 block font-semibold">Pincode</span>
-                <input
-                  required
-                  maxLength={6}
-                  className="w-full rounded-xl border border-line px-3 py-2.5 text-sm"
-                  value={wizardPincode}
-                  onChange={(e) => setWizardPincode(e.target.value.replace(/\D/g, ''))}
-                />
-              </label>
-            </div>
-
-            <p className="text-sm font-semibold text-ink">Emergency contact</p>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <label className="text-sm block">
-                <span className="mb-1.5 block font-semibold">Emergency contact name</span>
-                <input
-                  className="w-full rounded-xl border border-line px-3 py-2.5 text-sm"
-                  value={wizardEmergencyName}
-                  onChange={(e) => setWizardEmergencyName(e.target.value)}
-                />
-              </label>
-              <label className="text-sm block">
-                <span className="mb-1.5 block font-semibold">Emergency contact phone</span>
-                <input
-                  className="w-full rounded-xl border border-line px-3 py-2.5 text-sm"
-                  value={wizardEmergencyPhone}
-                  onChange={(e) => setWizardEmergencyPhone(e.target.value.replace(/\D/g, ''))}
-                />
-              </label>
-            </div>
-            <div className="flex justify-end gap-2">
+            <div className="mt-8 flex flex-col-reverse gap-3 border-t border-line pt-6 sm:flex-row sm:justify-end">
               <Button variant="secondary" onClick={() => navigate('/owner/tenants/register')}>
                 Cancel
               </Button>
-              <Button disabled={!canContinueBasic} onClick={() => setStep(1)}>
+              <Button disabled={!canContinueManual} onClick={() => setStep(1)}>
                 Continue
               </Button>
             </div>
           </Card>
         )}
         {step === 1 && (
-          <Card className="space-y-4 p-6">
-            <p className="text-sm text-ink-muted">
+          <Card className="space-y-6 p-6 sm:p-8">
+            <RegistrationSection title="Identity documents">
+            <p className="text-sm leading-relaxed text-ink-muted">
               Upload Aadhaar and PAN (optional). Files are stored securely on the server — max 5 MB
               each.
             </p>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-5 sm:grid-cols-2">
               <label className="flex cursor-pointer flex-col items-center rounded-xl border border-dashed border-line p-6 transition hover:border-brand hover:bg-brand/5">
                 <Upload className="mb-2 text-ink-faint" size={24} />
                 <p className="text-xs font-semibold">Aadhaar</p>
@@ -333,7 +442,8 @@ export function OwnerTenantRegistrationPage() {
                 />
               </label>
             </div>
-            <div className="flex justify-between">
+            </RegistrationSection>
+            <div className="flex flex-col-reverse gap-3 border-t border-line pt-6 sm:flex-row sm:justify-between">
               <Button variant="secondary" onClick={() => setStep(0)}>
                 Back
               </Button>
@@ -342,10 +452,10 @@ export function OwnerTenantRegistrationPage() {
           </Card>
         )}
         {step === 2 && (
-          <Card className="p-6 text-center space-y-4">
+          <Card className="space-y-6 p-6 text-center sm:p-8">
             <ShieldCheck className="mx-auto text-brand" size={44} />
             <Button
-              disabled={register.isPending || !canContinueBasic}
+              disabled={register.isPending || !canContinueManual}
               onClick={() => {
                 setUploadError(undefined);
                 register.mutate(
@@ -409,16 +519,26 @@ export function OwnerTenantRegistrationPage() {
             <span className="mb-1.5 block font-semibold">Aadhaar number</span>
             <input
               type="text"
-              required
+              inputMode="numeric"
+              autoComplete="off"
               maxLength={12}
+              placeholder="12 digits — searches automatically"
               value={aadhaar}
-              onChange={(e) => setAadhaar(e.target.value.replace(/\D/g, ''))}
+              onChange={(e) => updateAadhaar(e.target.value)}
               className="w-full rounded-xl border border-line px-3 py-2.5 text-sm"
             />
+            {lookup.isPending && (
+              <p className="mt-1.5 text-xs font-medium text-brand">Searching registry…</p>
+            )}
+            {aadhaar.length > 0 && aadhaar.length < 12 && !lookup.isPending && (
+              <p className="mt-1.5 text-xs text-ink-muted">
+                {12 - aadhaar.length} more digit{12 - aadhaar.length === 1 ? '' : 's'} to search
+              </p>
+            )}
           </label>
-          <Button type="submit" disabled={lookup.isPending}>
+          <Button type="submit" variant="secondary" disabled={aadhaar.length !== 12 || lookup.isPending}>
             <Search size={16} />
-            {lookup.isPending ? 'Searching…' : 'Search'}
+            Search again
           </Button>
         </form>
       </Card>
@@ -484,6 +604,7 @@ export function OwnerTenantRegistrationPage() {
                   <span className="mb-1.5 block font-semibold">Email</span>
                   <input
                     type="email"
+                    required
                     className="w-full rounded-xl border border-line px-3 py-2.5 text-sm"
                     value={wizardEmail}
                     onChange={(e) => setWizardEmail(e.target.value)}
@@ -585,7 +706,7 @@ export function OwnerTenantRegistrationPage() {
                   Open full manual page
                 </Button>
                 <Button
-                  disabled={register.isPending || !canContinueBasic}
+                  disabled={register.isPending || !canContinuePopup}
                   onClick={() =>
                     register.mutate(
                       registerTenantFields({
@@ -596,7 +717,7 @@ export function OwnerTenantRegistrationPage() {
                         wizardDob,
                         wizardGender,
                         wizardFatherName,
-                        wizardOccupation,
+                        wizardOccupation: wizardOccupation || undefined,
                         wizardAddressLine1,
                         wizardAddressLine2,
                         wizardCity,
@@ -609,7 +730,7 @@ export function OwnerTenantRegistrationPage() {
                         onSuccess: (data: { user_id: string }) => {
                           setShowManualPopup(false);
                           setNotFound(false);
-                          navigate(`/owner/check-in?userId=${data.user_id}`);
+                          goToCheckIn(data.user_id);
                         },
                       },
                     )
@@ -651,17 +772,24 @@ export function OwnerTenantRegistrationPage() {
                 </div>
               </div>
               <div className="flex justify-end gap-2">
-                <Button variant="secondary" onClick={() => navigate(`/owner/tenants/${profile.user_id}`)}>
+                <Button variant="secondary" onClick={() => goToProfile(profile.user_id)}>
                   View profile
                 </Button>
                 <Button
                   className="gap-1.5"
-                  onClick={() => navigate(`/owner/check-in?userId=${profile.user_id}`)}
+                  onClick={() => goToCheckIn(profile.user_id)}
                 >
                   <UserCheck size={16} />
                   Check in
                 </Button>
               </div>
+              {accommodation.data && accommodation.data.history.length > 0 && (
+                <TenantAccommodationHistory
+                  history={accommodation.data.history}
+                  title="Previous stays on StayID"
+                  description="Where this tenant has stayed before (your properties and others on the network)."
+                />
+              )}
             </Card>
           </motion.div>
         )}
