@@ -1,6 +1,6 @@
 # Production checklist
 
-StayID is **not** public until this list is done. Local `.env` stays on `NODE_ENV=development` for day-to-day work. Production uses `.env.production` / Azure App Settings.
+nexStayIn is **not** public until this list is done. Local `.env` stays on `NODE_ENV=development` for day-to-day work. Production uses `.env.production` / Azure App Settings.
 
 ## 1. Generate production secrets
 

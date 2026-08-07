@@ -1,4 +1,4 @@
-# Stay-ID design system
+# nexStayIn design system
 
 Unified product language across dashboard, tenant web, and mobile.
 
@@ -30,7 +30,7 @@ Grouped: Overview · Owners & Sales · Verification · Risk & Trust · Platform 
 
 ### Tenant (web + mobile)
 Tabs: **Home · Stays · Pay · Profile**  
-Help (maintenance / PG complaints / StayID support) lives under Profile → Help.  
+Help (maintenance / PG complaints / nexStayIn support) lives under Profile → Help.  
 Notifications: header bell only.
 
 ## Components

@@ -1,6 +1,6 @@
-# StayID Mobile (tenant app)
+# nexStayIn Mobile (tenant app)
 
-React Native (Expo) tenant app for StayID — the mobile version of `frontend/tenant`. It talks to the **same StayID backend** (the NestJS API hosted on Azure) via the `/api/v1` tenant + auth endpoints.
+React Native (Expo) tenant app for nexStayIn — the mobile version of `frontend/tenant`. It talks to the **same nexStayIn backend** (the NestJS API hosted on Azure) via the `/api/v1` tenant + auth endpoints.
 
 ## Stack
 
@@ -13,7 +13,7 @@ React Native (Expo) tenant app for StayID — the mobile version of `frontend/te
 
 - Node 20+
 - The **Expo Go** app on your phone (iOS/Android), or an Android emulator / iOS simulator
-- Access to a running StayID backend (local or Azure)
+- Access to a running nexStayIn backend (local or Azure)
 
 ## Setup
 
@@ -76,7 +76,7 @@ gradlew.bat assembleRelease
 ```
 
 Output: `android/app/build/outputs/apk/release/app-release.apk`  
-Copy to `frontend/dashboard/public/downloads/stayid.apk` for the website download button.
+Copy to `frontend/dashboard/public/downloads/nexStayIn.apk` for the website download button.
 
 ## Auth flow (mirrors the web tenant app)
 
@@ -88,7 +88,7 @@ The access token is attached as a Bearer header; a 401 triggers a refresh attemp
 
 ## Screens
 
-Onboarding · Login (OTP/PIN) · Home · My Identity (Stay ID) · Property Details · Payments (pay-by-QR / mock) · Stay History · Documents · Notifications · Maintenance · Complaints · Support · Profile · Personal Info · Settings · Add Stay.
+Onboarding · Login (OTP/PIN) · Home · My Identity (nexStayIn) · Property Details · Payments (pay-by-QR / mock) · Stay History · Documents · Notifications · Maintenance · Complaints · Support · Profile · Personal Info · Settings · Add Stay.
 
 ## Project structure
 

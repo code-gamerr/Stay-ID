@@ -1,52 +1,70 @@
 import { StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BrandMark } from '../../components/BrandMark';
-import { IconTile, Text } from '../../components/ui';
+import { Text } from '../../components/ui';
 import { FadeInUp, PressableScale, Stagger } from '../../components/motion';
 import { MeshBackground } from '../../components/motion/MeshBackground';
-import { colors, radius, shadow, spacing } from '../../theme';
-import { useThemeColors } from '../../theme/ThemeProvider';
+import { fontFamily, radius, shadow, spacing } from '../../theme';
+import { useIsDark, useThemeColors } from '../../theme/ThemeProvider';
 import { useAuthNavigation } from '../../navigation/types';
 
+/** Mobile role landing — brand-first composition aligned with web marketing. */
 export function RoleSelectScreen() {
   const navigation = useAuthNavigation();
-  const themeColors = useThemeColors();
+  const colors = useThemeColors();
+  const dark = useIsDark();
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: themeColors.bg }]}>
+    <SafeAreaView
+      style={[styles.safe, { backgroundColor: dark ? colors.bg : '#F8F6F3' }]}
+      edges={['top', 'bottom']}
+    >
       <MeshBackground variant="soft" />
       <View style={styles.content}>
         <FadeInUp>
-          <View style={styles.header}>
-            <BrandMark size={48} />
-            <Text variant="display" style={styles.title} color={themeColors.ink}>
-              Welcome to StayID
+          <View style={styles.hero}>
+            <BrandMark size={64} />
+            <Text
+              style={[
+                styles.tagline,
+                { color: colors.brand, fontFamily: fontFamily.sansSemiBold },
+              ]}
+            >
+              Safe stays · Trusted tenants
             </Text>
-            <Text variant="bodyMuted" color={themeColors.inkMuted}>
-              Choose how you'd like to continue.
+            <Text style={[styles.headline, { color: colors.ink, fontFamily: fontFamily.displayExtraBold }]}>
+              Run your stays.{'\n'}
+              <Text style={{ color: colors.brand, fontFamily: fontFamily.displayExtraBold }}>
+                Trust every tenant.
+              </Text>
+            </Text>
+            <Text style={[styles.support, { color: colors.inkMuted, fontFamily: fontFamily.sansMedium }]}>
+              Identity, beds, rent, and ops — the ERP your PG deserved, now on your phone.
             </Text>
           </View>
         </FadeInUp>
 
-        <Stagger stagger={90} initialDelay={120} style={styles.cards}>
-          <RoleCard
-            icon="person"
-            title="I'm a Tenant"
-            description="View your stay, pay rent, manage documents and raise issues."
+        <Stagger stagger={80} initialDelay={100} style={styles.actions}>
+          <RoleCta
+            title="Continue as Tenant"
+            description="Stay, pay rent, documents & support"
+            icon="person-outline"
+            primary
             onPress={() => navigation.navigate('TenantLogin')}
           />
-          <RoleCard
-            icon="business"
-            title="I'm a PG Owner"
-            description="Manage properties, tenants, check-ins, payments and reports."
+          <RoleCta
+            title="Continue as PG Owner"
+            description="Tenants, check-ins, payments & reports"
+            icon="business-outline"
             onPress={() => navigation.navigate('OwnerLogin')}
           />
         </Stagger>
 
-        <FadeInUp delay={280}>
-          <Text variant="captionMuted" center style={styles.legal} color={themeColors.inkFaint}>
-            Your data is encrypted and secure.
+        <FadeInUp delay={260}>
+          <Text center style={[styles.legal, { color: colors.inkFaint, fontFamily: fontFamily.sansMedium }]}>
+            Encrypted sessions · PIN unlock · Fraud-aware ops
           </Text>
         </FadeInUp>
       </View>
@@ -54,48 +72,153 @@ export function RoleSelectScreen() {
   );
 }
 
-function RoleCard({
-  icon,
+function RoleCta({
   title,
   description,
+  icon,
+  primary,
   onPress,
 }: {
-  icon: React.ComponentProps<typeof Ionicons>['name'];
   title: string;
   description: string;
+  icon: React.ComponentProps<typeof Ionicons>['name'];
+  primary?: boolean;
   onPress: () => void;
 }) {
-  const themeColors = useThemeColors();
+  const colors = useThemeColors();
+
+  if (primary) {
+    return (
+      <PressableScale onPress={onPress} style={[styles.ctaPrimaryWrap, shadow.brand]}>
+        <LinearGradient
+          colors={[colors.brand, colors.brandDark]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={styles.ctaPrimary}
+        >
+          <View style={styles.ctaIconPrimary}>
+            <Ionicons name={icon} size={22} color="#FFFFFF" />
+          </View>
+          <View style={styles.ctaBody}>
+            <Text style={[styles.ctaTitle, { color: '#FFFFFF', fontFamily: fontFamily.sansBold }]}>
+              {title}
+            </Text>
+            <Text
+              style={[
+                styles.ctaDesc,
+                { color: 'rgba(255,255,255,0.85)', fontFamily: fontFamily.sansMedium },
+              ]}
+            >
+              {description}
+            </Text>
+          </View>
+          <Ionicons name="arrow-forward" size={20} color="#FFFFFF" />
+        </LinearGradient>
+      </PressableScale>
+    );
+  }
+
   return (
-    <PressableScale onPress={onPress} style={[styles.card, shadow.card, { backgroundColor: themeColors.card, borderColor: themeColors.line }]}>
-      <IconTile icon={icon} size={52} />
-      <View style={styles.cardBody}>
-        <Text variant="title" color={themeColors.ink}>
+    <PressableScale
+      onPress={onPress}
+      style={[
+        styles.ctaSecondary,
+        shadow.soft,
+        { backgroundColor: colors.card, borderColor: colors.line },
+      ]}
+    >
+      <View style={[styles.ctaIconSecondary, { backgroundColor: colors.brandSoft }]}>
+        <Ionicons name={icon} size={22} color={colors.brand} />
+      </View>
+      <View style={styles.ctaBody}>
+        <Text style={[styles.ctaTitle, { color: colors.ink, fontFamily: fontFamily.sansBold }]}>
           {title}
         </Text>
-        <Text variant="caption" color={themeColors.inkMuted} style={{ marginTop: 2 }}>
+        <Text style={[styles.ctaDesc, { color: colors.inkMuted, fontFamily: fontFamily.sansMedium }]}>
           {description}
         </Text>
       </View>
-      <Ionicons name="chevron-forward" size={20} color={themeColors.inkFaint} />
+      <Ionicons name="chevron-forward" size={20} color={colors.inkFaint} />
     </PressableScale>
   );
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  content: { flex: 1, padding: spacing.xl, justifyContent: 'center', gap: spacing['3xl'] },
-  header: { gap: spacing.sm, alignItems: 'flex-start' },
-  title: { marginTop: spacing.md },
-  cards: { gap: spacing.lg },
-  card: {
+  content: {
+    flex: 1,
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing['2xl'],
+    paddingBottom: spacing.xl,
+    justifyContent: 'center',
+    gap: spacing['3xl'],
+  },
+  hero: {
+    alignItems: 'flex-start',
+    gap: spacing.md,
+  },
+  tagline: {
+    marginTop: spacing.sm,
+    fontSize: 12,
+    letterSpacing: 0.6,
+    textTransform: 'uppercase',
+  },
+  headline: {
+    fontSize: 34,
+    lineHeight: 40,
+    letterSpacing: -0.8,
+    marginTop: spacing.xs,
+  },
+  support: {
+    fontSize: 16,
+    lineHeight: 24,
+    maxWidth: 340,
+    marginTop: spacing.xs,
+  },
+  actions: {
+    gap: spacing.md,
+  },
+  ctaPrimaryWrap: {
+    borderRadius: radius.xl,
+    overflow: 'hidden',
+  },
+  ctaPrimary: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.lg,
+    gap: spacing.md,
+    paddingVertical: spacing.lg,
+    paddingHorizontal: spacing.lg,
+    borderRadius: radius.xl,
+  },
+  ctaSecondary: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingVertical: spacing.lg,
+    paddingHorizontal: spacing.lg,
     borderRadius: radius.xl,
     borderWidth: 1,
-    padding: spacing.lg,
   },
-  cardBody: { flex: 1 },
-  legal: { marginTop: spacing.lg },
+  ctaIconPrimary: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255,255,255,0.18)',
+  },
+  ctaIconSecondary: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  ctaBody: { flex: 1, minWidth: 0 },
+  ctaTitle: { fontSize: 16, letterSpacing: -0.2 },
+  ctaDesc: { fontSize: 13, marginTop: 2, lineHeight: 18 },
+  legal: {
+    fontSize: 12,
+    letterSpacing: 0.1,
+  },
 });

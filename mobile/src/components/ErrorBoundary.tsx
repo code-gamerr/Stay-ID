@@ -15,7 +15,7 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
-    console.error('StayID ErrorBoundary', error, info.componentStack);
+    console.error('nexStayIn ErrorBoundary', error, info.componentStack);
   }
 
   render() {

@@ -1,4 +1,4 @@
-# StayID API Design
+# nexStayIn API Design
 
 Base path: `/api/v1`
 

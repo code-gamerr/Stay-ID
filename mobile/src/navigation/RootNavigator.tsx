@@ -21,7 +21,7 @@ export function RootNavigator() {
   if (!hasHydrated) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.bg }}>
-        <Loader label="Starting StayID…" />
+        <Loader label="Starting nexStayIn…" />
       </View>
     );
   }

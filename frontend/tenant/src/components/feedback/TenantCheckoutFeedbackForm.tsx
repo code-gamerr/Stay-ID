@@ -87,7 +87,7 @@ export function TenantCheckoutFeedbackForm({
       <div>
         <p className="font-semibold text-ink">Rate your stay at {propertyName}</p>
         <p className="mt-1 text-sm text-ink-muted">
-          Score each question out of 10. This feedback is saved for this property and reviewed by StayID admin.
+          Score each question out of 10. This feedback is saved for this property and reviewed by nexStayIn admin.
         </p>
       </div>
 

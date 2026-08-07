@@ -1,4 +1,4 @@
-/** ESLint config for the StayID dashboard (React + Vite, ESLint 8 legacy format). */
+/** ESLint config for the nexStayIn dashboard (React + Vite, ESLint 8 legacy format). */
 module.exports = {
   root: true,
   parser: '@typescript-eslint/parser',

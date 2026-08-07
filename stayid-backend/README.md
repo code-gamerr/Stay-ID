@@ -1,6 +1,6 @@
-# StayID API (`stayid-backend`)
+# nexStayIn API (`stayid-backend`)
 
-NestJS modular monolith — Prisma + PostgreSQL. Part of the [StayID monorepo](../README.md).
+NestJS modular monolith — Prisma + PostgreSQL. Part of the [nexStayIn monorepo](../README.md).
 
 ## Quick start
 

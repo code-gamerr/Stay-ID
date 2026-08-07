@@ -179,7 +179,7 @@ export function OwnerPropertiesPage() {
     <div className="mx-auto max-w-6xl space-y-6">
       <PageHeader
         title="My properties"
-        description={`${properties.length} PGs and hostels on StayID.`}
+        description={`${properties.length} PGs and hostels on nexStayIn.`}
         action={
           <Button onClick={() => setShowForm(!showForm)}>
             <Plus size={16} className="mr-1" /> Add property

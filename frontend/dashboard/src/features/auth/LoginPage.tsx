@@ -1,8 +1,9 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Building2, KeyRound } from 'lucide-react';
+import { ArrowLeft, ArrowRight, KeyRound } from 'lucide-react';
 import axios from 'axios';
+import { BrandLogo } from '../../components/brand/BrandLockup';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { api } from '../../lib/api';
@@ -181,12 +182,15 @@ export function LoginPage() {
         </Link>
 
         <motion.div initial="hidden" animate="visible" variants={heroStagger}>
-          <motion.div variants={heroItem} className="mb-6 flex items-center gap-2">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-600 to-orange-500 text-white shadow-lg">
-              <Building2 size={20} />
-            </div>
-            <span className="font-landing-display text-xl font-bold">Owner sign in</span>
+          <motion.div variants={heroItem} className="mb-6 flex items-center gap-3">
+            <BrandLogo className="h-14 w-14 shrink-0 object-contain sm:h-16 sm:w-16" />
+            <span className="font-landing-display text-2xl font-bold tracking-tight text-stone-900 sm:text-3xl">
+              nexStayIn
+            </span>
           </motion.div>
+          <motion.p variants={heroItem} className="mb-4 font-landing-display text-xl font-bold text-stone-900">
+            Owner sign in
+          </motion.p>
 
           {showSetPin ? (
             <motion.form

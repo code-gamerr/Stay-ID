@@ -6,5 +6,5 @@ if [ ! -f node_modules/@nestjs/core/package.json ]; then
   npm install --omit=dev
   npx prisma generate
 fi
-echo "Starting StayID API…"
+echo "Starting nexStayIn API…"
 exec node dist/main.js

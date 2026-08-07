@@ -50,7 +50,7 @@ export function OwnerTenantDetailScreen() {
     onSuccess: (data) =>
       void appDialog.alert({
         title: 'Tenant app invite',
-        message: `PIN: ${data.pin}\nPhone: ${data.phone}\nShare this PIN so they can sign in to the StayID tenant app.\nExpires ${formatDate(data.expires_at)}.`,
+        message: `PIN: ${data.pin}\nPhone: ${data.phone}\nShare this PIN so they can sign in to the nexStayIn tenant app.\nExpires ${formatDate(data.expires_at)}.`,
         icon: 'phone-portrait-outline',
         iconTone: 'brand',
       }),

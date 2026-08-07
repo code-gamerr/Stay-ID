@@ -172,7 +172,7 @@ export function TenantProfilePage() {
           </div>
           <div>
             <p className="font-semibold text-ink">Help & support</p>
-            <p className="text-xs text-ink-muted">Maintenance, PG complaints, StayID support</p>
+            <p className="text-xs text-ink-muted">Maintenance, PG complaints, nexStayIn support</p>
           </div>
         </Card>
       </Link>

@@ -148,7 +148,7 @@ export function TenantDeviceApprovalsPanel({
             </div>
             <p className="mt-1 max-w-2xl text-sm text-ink-muted">
               Tenants signing in from a new phone or browser need your approval before they can
-              access the StayID tenant app. Approvals expire after 24 hours.
+              access the nexStayIn tenant app. Approvals expire after 24 hours.
             </p>
           </div>
         </div>

@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
+import { BrandLockup } from '../../components/brand/BrandLockup';
 import {
   completeTenantDeviceVerificationLogin,
   exchangeCheckinAccess,
@@ -225,9 +226,12 @@ export function TenantLoginPage() {
         transition={{ duration: 0.45, ease }}
       >
         <div className="text-center">
-          <p className="font-display text-3xl font-extrabold tracking-tight text-ink">
-            Stay<span className="text-brand">ID</span>
-          </p>
+          <div className="mb-2 flex justify-center">
+            <BrandLockup
+              logoClassName="h-12 w-12 object-contain"
+              wordmarkClassName="h-7 w-auto max-w-[10rem] object-contain object-left"
+            />
+          </div>
           <h1 className="mt-3 font-display text-xl font-bold text-ink">
             {savedName ? `Welcome back, ${savedName.split(' ')[0]}` : 'Sign in to your stay'}
           </h1>

@@ -10,11 +10,14 @@ type PrefsState = {
   pushEnabled: boolean;
   biometricEnabled: boolean;
   language: AppLanguage;
+  /** Owner confirmed Terms & Privacy on this device (first-time password sign-in). */
+  ownerLegalAccepted: boolean;
   setHasHydrated: (v: boolean) => void;
   setDarkMode: (v: boolean) => void;
   setPushEnabled: (v: boolean) => void;
   setBiometricEnabled: (v: boolean) => void;
   setLanguage: (v: AppLanguage) => void;
+  setOwnerLegalAccepted: (v: boolean) => void;
 };
 
 export const usePrefsStore = create<PrefsState>()(
@@ -25,11 +28,13 @@ export const usePrefsStore = create<PrefsState>()(
       pushEnabled: true,
       biometricEnabled: false,
       language: 'en',
+      ownerLegalAccepted: false,
       setHasHydrated: (hasHydrated) => set({ hasHydrated }),
       setDarkMode: (darkMode) => set({ darkMode }),
       setPushEnabled: (pushEnabled) => set({ pushEnabled }),
       setBiometricEnabled: (biometricEnabled) => set({ biometricEnabled }),
       setLanguage: (language) => set({ language }),
+      setOwnerLegalAccepted: (ownerLegalAccepted) => set({ ownerLegalAccepted }),
     }),
     {
       name: 'stayid-prefs',
@@ -39,6 +44,7 @@ export const usePrefsStore = create<PrefsState>()(
         pushEnabled: s.pushEnabled,
         biometricEnabled: s.biometricEnabled,
         language: s.language,
+        ownerLegalAccepted: s.ownerLegalAccepted,
       }),
       onRehydrateStorage: () => (state) => {
         state?.setHasHydrated(true);

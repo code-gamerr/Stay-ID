@@ -97,7 +97,7 @@ export function AccountMenuDrawer({ visible, onClose, me }: Props) {
       title: 'Stay',
       items: [
         {
-          label: 'My StayID',
+          label: 'My nexStayIn',
           hint: 'Identity card & QR',
           icon: 'qr-code-outline',
           tone: 'brand',

@@ -36,7 +36,7 @@ const SLIDES: Slide[] = [
     icon: 'shield-checkmark',
     title: 'Secure Identity',
     description:
-      'Your verified StayID travels with you across PGs, hostels, and co-living — private and trusted.',
+      'Your verified nexStayIn travels with you across PGs, hostels, and co-living — private and trusted.',
   },
   {
     icon: 'card-outline',

@@ -42,6 +42,7 @@ export function OwnerSignupPage() {
   const [error, setError] = useState<string>();
   const [info, setInfo] = useState<string>();
   const [paying, setPaying] = useState(false);
+  const [acceptedLegal, setAcceptedLegal] = useState(false);
 
   const useRazorpay = config.data?.payment_mode === 'razorpay';
   const razorpayReady = !useRazorpay || (config.data?.razorpay_configured && !!config.data?.razorpay_key_id);
@@ -56,6 +57,10 @@ export function OwnerSignupPage() {
     e.preventDefault();
     setError(undefined);
     setInfo(undefined);
+    if (!acceptedLegal) {
+      setError('Please confirm you agree to the Terms of Service and Privacy Policy.');
+      return;
+    }
     if (useRazorpay && !razorpayReady) {
       setError('Razorpay is not configured on the server. Add RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET to .env');
       return;
@@ -68,6 +73,7 @@ export function OwnerSignupPage() {
         phone,
         email,
         businessName: businessName || undefined,
+        acceptTermsAndPrivacy: true,
       });
       setSignupId(res.signup_id);
       setAmountInr(res.amount_inr);
@@ -96,7 +102,7 @@ export function OwnerSignupPage() {
       key: payment.razorpay_key_id,
       amount: payment.amount_paise,
       currency: 'INR',
-      name: 'StayID',
+      name: 'nexStayIn',
       description: payment.description ?? 'Owner subscription',
       order_id: payment.order_id,
       prefill: payment.prefill ?? { name: fullName, email, contact: phone.replace(/\D/g, '').slice(-10) },
@@ -211,9 +217,35 @@ export function OwnerSignupPage() {
               <Input label="Business name" value={businessName} onChange={(e) => setBusinessName(e.target.value)} />
               <Input label="Phone" required value={phone} onChange={(e) => setPhone(e.target.value)} />
               <Input label="Login email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+              <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 text-sm text-stone-700">
+                <input
+                  type="checkbox"
+                  className="mt-1 h-4 w-4 shrink-0 rounded border-stone-300 text-violet-700 focus:ring-violet-600"
+                  checked={acceptedLegal}
+                  onChange={(e) => {
+                    setAcceptedLegal(e.target.checked);
+                    if (e.target.checked) setError(undefined);
+                  }}
+                />
+                <span>
+                  I agree to nexStayIn’s{' '}
+                  <Link to="/terms" target="_blank" rel="noreferrer" className="font-semibold text-violet-700 underline-offset-2 hover:underline">
+                    Terms of Service
+                  </Link>{' '}
+                  and{' '}
+                  <Link to="/privacy" target="_blank" rel="noreferrer" className="font-semibold text-violet-700 underline-offset-2 hover:underline">
+                    Privacy Policy
+                  </Link>
+                  . I understand my owner account is created only after successful payment.
+                </span>
+              </label>
               {info && <p className="text-sm text-violet-800">{info}</p>}
               {error && <p className="text-sm text-rose-600">{error}</p>}
-              <Button type="submit" className="w-full gap-2" disabled={!razorpayReady && useRazorpay}>
+              <Button
+                type="submit"
+                className="w-full gap-2"
+                disabled={(!razorpayReady && useRazorpay) || !acceptedLegal}
+              >
                 Continue to payment
                 <ArrowRight size={18} />
               </Button>

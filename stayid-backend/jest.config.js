@@ -1,4 +1,4 @@
-/** Jest config for the StayID backend (ts-jest). */
+/** Jest config for the nexStayIn backend (ts-jest). */
 module.exports = {
   preset: 'ts-jest',
   testEnvironment: 'node',

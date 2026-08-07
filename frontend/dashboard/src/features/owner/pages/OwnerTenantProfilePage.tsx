@@ -210,7 +210,7 @@ export function OwnerTenantProfilePage() {
           history={history}
           description={`${accommodation.data.total_stays} stay${
             accommodation.data.total_stays === 1 ? '' : 's'
-          } on StayID — including PGs and hostels you operate and others on the platform.`}
+          } on nexStayIn — including PGs and hostels you operate and others on the platform.`}
           feedbackSubmitting={submitFeedback.isPending}
           onSubmitFeedback={async (stayId, body) => {
             await submitFeedback.mutateAsync({ stayId, body });

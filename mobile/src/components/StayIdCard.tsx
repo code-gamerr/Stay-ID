@@ -19,7 +19,7 @@ type Props = {
   name?: string;
   overline?: string;
   verified?: boolean;
-  /** Show name above StayID (identity detail). Default: StayID then name. */
+  /** Show name above nexStayIn (identity detail). Default: nexStayIn then name. */
   nameFirst?: boolean;
   topRight?: ReactNode;
   children?: ReactNode;
@@ -31,7 +31,7 @@ type Props = {
 export function StayIdCard({
   stayId,
   name,
-  overline = 'Your Stay ID',
+  overline = 'Your nexStayIn',
   verified = false,
   nameFirst = false,
   topRight,

@@ -26,6 +26,62 @@
   --color-danger: #e11d48;
 }
 
+/* Owner dashboard theme only — landing + admin stay on :root light tokens. */
+.owner-app {
+  color: var(--color-ink);
+  background-color: var(--color-paper);
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.owner-app[data-theme='dark'] {
+  color-scheme: dark;
+  --color-ink: #e7eef0;
+  --color-ink-muted: #94a3b8;
+  --color-ink-faint: #64748b;
+  --color-paper: #0f1718;
+  --color-surface: #162022;
+  --color-surface-raised: #1c2a2c;
+  --color-line: #2a3a3c;
+  --color-brand: #2dd4bf;
+  --color-brand-dark: #5eead4;
+  --color-brand-light: #115e59;
+  --color-brand-soft: rgba(45, 212, 191, 0.12);
+  --color-brand-glow: rgba(45, 212, 191, 0.28);
+  --color-success: #34d399;
+  --color-warn: #fb923c;
+  --color-danger: #fb7185;
+}
+
+.owner-app[data-theme='dark'] .glass {
+  border-color: rgba(255, 255, 255, 0.08);
+  background-color: rgba(18, 28, 30, 0.88);
+  backdrop-filter: blur(16px);
+}
+
+.owner-app[data-theme='dark'].bg-mesh-owner {
+  background-color: var(--color-paper);
+  background-image:
+    radial-gradient(at 40% 20%, rgba(45, 212, 191, 0.12) 0px, transparent 50%),
+    radial-gradient(at 80% 0%, rgba(99, 102, 241, 0.08) 0px, transparent 50%),
+    radial-gradient(at 0% 50%, rgba(45, 212, 191, 0.08) 0px, transparent 50%);
+}
+
+/* Bridge hard-coded whites inside owner dark theme to surface tokens. */
+.owner-app[data-theme='dark'] .bg-white,
+.owner-app[data-theme='dark'] .bg-white\/95,
+.owner-app[data-theme='dark'] .bg-white\/90,
+.owner-app[data-theme='dark'] .bg-white\/80 {
+  background-color: var(--color-surface) !important;
+}
+
+.owner-app[data-theme='dark'] ::-webkit-scrollbar-thumb {
+  background: #334155;
+}
+
+.owner-app[data-theme='dark'] ::-webkit-scrollbar-thumb:hover {
+  background: #475569;
+}
+
 html,
 body,
 #root {

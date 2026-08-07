@@ -1,8 +1,9 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Home, LogOut, Menu, X } from 'lucide-react';
+import { LogOut, Menu, Moon, Sun, X } from 'lucide-react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { BrandLogo } from '../brand/BrandLockup';
 import { fetchAuthMe, fetchOpenComplaintsCount, fetchOwnerDeviceVerifications, fetchProperties } from '../../api/queries';
 import { OwnerNotificationBell } from '../../components/owner/OwnerNotificationBell';
 import { PropertySelectModal } from '../../components/owner/PropertySelectModal';
@@ -13,6 +14,7 @@ import {
   firstAllowedOwnerPath,
   isOwnerPathAllowed,
 } from '../../lib/owner-nav-access';
+import { useOwnerThemeStore } from '../../store/owner-theme';
 import { useSessionStore } from '../../store/session';
 import { cn } from '../../lib/cn';
 import { isOwnerNavItemActive, ownerNavSections } from '../../features/owner/config/navigation';
@@ -27,7 +29,7 @@ function PageTitle() {
   return (
     <div className="min-w-0">
       <p className="truncate font-display text-sm font-bold text-ink sm:text-base">{title}</p>
-      <p className="truncate text-xs text-ink-muted lg:hidden">StayID Owner</p>
+      <p className="truncate text-xs text-ink-muted lg:hidden">nexStayIn Owner</p>
     </div>
   );
 }
@@ -51,8 +53,8 @@ function NavItemLink({
         className={cn(
           'group relative flex items-center justify-between rounded-xl px-3 py-2.5 text-sm transition-all duration-200',
           active
-            ? 'bg-white/10 font-semibold text-white shadow-inner'
-            : 'text-slate-300 hover:bg-white/5 hover:text-white',
+            ? 'font-semibold text-teal-50'
+            : 'text-slate-400 hover:bg-white/[0.06] hover:text-slate-100',
         )}
       >
         {() => (
@@ -60,7 +62,7 @@ function NavItemLink({
             {active && (
               <motion.span
                 layoutId="owner-nav-indicator"
-                className="absolute inset-0 rounded-xl bg-gradient-to-r from-brand/40 to-teal-500/20 ring-1 ring-white/10"
+                className="absolute inset-0 rounded-xl bg-brand/25 ring-1 ring-brand/35"
                 transition={{ type: 'spring', stiffness: 380, damping: 30 }}
               />
             )}
@@ -115,7 +117,7 @@ function SidebarNav({
           transition={{ delay: si * 0.04, ease }}
         >
           {section.title && (
-            <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-widest text-slate-400">
+            <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-widest text-slate-500">
               {section.title}
             </p>
           )}
@@ -127,6 +129,24 @@ function SidebarNav({
         </motion.div>
       ))}
     </nav>
+  );
+}
+
+function OwnerThemeToggle() {
+  const theme = useOwnerThemeStore((s) => s.theme);
+  const toggleTheme = useOwnerThemeStore((s) => s.toggleTheme);
+  const isDark = theme === 'dark';
+
+  return (
+    <button
+      type="button"
+      onClick={toggleTheme}
+      className="touch-btn rounded-xl border border-line bg-surface p-2.5 text-ink-muted transition-colors hover:border-brand/30 hover:bg-brand-soft hover:text-brand-dark"
+      aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
+      title={isDark ? 'Light theme' : 'Dark theme'}
+    >
+      {isDark ? <Sun size={18} /> : <Moon size={18} />}
+    </button>
   );
 }
 
@@ -146,7 +166,7 @@ function OwnerLogoutButton({ onDone, className }: { onDone?: () => void; classNa
         });
       }}
       className={cn(
-        'flex w-full items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-sm font-semibold text-slate-300 hover:bg-white/10 hover:text-white',
+        'flex w-full items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5 text-sm font-semibold text-slate-300 hover:bg-white/[0.08] hover:text-white',
         className,
       )}
     >
@@ -161,6 +181,7 @@ export function OwnerShellLayout() {
   const [propertyModalOpen, setPropertyModalOpen] = useState(false);
   const navigate = useNavigate();
   const { pathname, state: locationState } = useLocation();
+  const theme = useOwnerThemeStore((s) => s.theme);
   const email = useSessionStore((s) => s.email);
   const isSubOwner = useSessionStore((s) => s.isSubOwner);
   const navAccess = useSessionStore((s) => s.navAccess);
@@ -262,22 +283,18 @@ export function OwnerShellLayout() {
   }, [pathname, effectiveIsSubOwner, effectiveNavAccess, navigate]);
 
   return (
-    <div className="flex h-screen overflow-hidden bg-mesh-owner">
+    <div className="owner-app flex h-screen overflow-hidden bg-mesh-owner bg-paper" data-theme={theme}>
       <motion.aside
-        className="hidden w-[272px] shrink-0 flex-col overflow-hidden bg-gradient-to-b from-slate-900 via-slate-900 to-slate-950 lg:flex"
+        className="hidden w-[272px] shrink-0 flex-col overflow-hidden bg-gradient-to-b from-[#152526] via-[#122022] to-[#0e1819] lg:flex"
         {...slideSidebar}
       >
         <div className="shrink-0 border-b border-white/10 px-5 py-6">
           <div className="flex items-center gap-3">
-            <motion.div
-              whileHover={{ rotate: [0, -8, 8, 0] }}
-              transition={{ duration: 0.5 }}
-              className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-brand to-teal-400 text-white shadow-lg shadow-brand/30"
-            >
-              <Home size={20} />
-            </motion.div>
-            <div>
-              <p className="font-display text-lg font-bold text-white">StayID</p>
+            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#f4f7fb] p-1.5 shadow-sm ring-1 ring-white/15">
+              <BrandLogo className="h-full w-full object-contain" />
+            </div>
+            <div className="min-w-0">
+              <p className="truncate font-display text-lg font-bold tracking-tight text-slate-100">nexStayIn</p>
               <p className="text-[11px] text-slate-400">Safe stays · Trusted tenants</p>
             </div>
           </div>
@@ -292,25 +309,32 @@ export function OwnerShellLayout() {
         {mobileOpen && (
           <>
             <motion.div
-              className="fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-sm lg:hidden"
+              className="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm lg:hidden"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setMobileOpen(false)}
             />
             <motion.aside
-              className="fixed inset-y-0 left-0 z-50 flex w-[280px] flex-col bg-slate-900 lg:hidden"
+              className="fixed inset-y-0 left-0 z-50 flex w-[280px] flex-col bg-[#122022] lg:hidden"
               initial={{ x: '-100%' }}
               animate={{ x: 0 }}
               exit={{ x: '-100%' }}
               transition={{ duration: 0.35, ease }}
             >
               <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
-                <span className="font-display font-bold text-white">StayID</span>
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#f4f7fb] p-1 shadow-sm ring-1 ring-white/15">
+                    <BrandLogo className="h-full w-full object-contain" />
+                  </div>
+                  <p className="truncate font-display text-base font-bold tracking-tight text-slate-100">
+                    nexStayIn
+                  </p>
+                </div>
                 <button
                   type="button"
                   onClick={() => setMobileOpen(false)}
-                  className="rounded-lg p-2 text-slate-400 hover:bg-white/10"
+                  className="rounded-lg p-2 text-slate-400 hover:bg-white/10 hover:text-slate-100"
                 >
                   <X size={20} />
                 </button>
@@ -339,13 +363,14 @@ export function OwnerShellLayout() {
               <PageTitle />
             </div>
             <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+              <OwnerThemeToggle />
               <OwnerNotificationBell />
               <div className="hidden max-w-[180px] text-right md:block">
                 {properties.data && properties.data.length > 1 && !effectiveIsSubOwner ? (
                   <select
                     value={selectedPropertyId ?? activeProperty?.propertyId ?? ''}
                     onChange={(e) => setSelectedProperty(e.target.value, rememberProperty)}
-                    className="max-w-full truncate rounded-lg border border-line bg-white px-2 py-1 text-sm font-semibold text-ink"
+                    className="max-w-full truncate rounded-lg border border-line bg-surface px-2 py-1 text-sm font-semibold text-ink"
                   >
                     {properties.data.map((p) => (
                       <option key={p.propertyId} value={p.propertyId}>
@@ -360,7 +385,7 @@ export function OwnerShellLayout() {
               </div>
               <motion.div
                 whileHover={{ scale: 1.05 }}
-                className="hidden h-10 w-10 shrink-0 rounded-full bg-gradient-to-br from-brand to-teal-400 ring-2 ring-white shadow-md sm:block"
+                className="hidden h-10 w-10 shrink-0 rounded-full bg-gradient-to-br from-brand to-teal-400 ring-2 ring-surface shadow-md sm:block"
               />
             </div>
           </div>

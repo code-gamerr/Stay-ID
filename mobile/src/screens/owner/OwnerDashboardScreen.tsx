@@ -9,6 +9,7 @@ import { OwnerNotificationBell } from '../../components/owner/OwnerNotificationB
 import { radius, spacing } from '../../theme';
 import { useThemeColors } from '../../theme/ThemeProvider';
 import { firstName, titleCase } from '../../lib/format';
+import { usePrefsStore } from '../../store/prefs';
 import { useSessionStore } from '../../store/session';
 import {
   fetchOpenComplaintsCount,
@@ -50,6 +51,8 @@ export function OwnerDashboardScreen() {
   const { width } = useWindowDimensions();
   const ownerName = useSessionStore((s) => s.ownerFullName);
   const business = useSessionStore((s) => s.ownerBusinessName);
+  const darkMode = usePrefsStore((s) => s.darkMode);
+  const setDarkMode = usePrefsStore((s) => s.setDarkMode);
   const dashboard = useQuery({ queryKey: ['owner-dashboard'], queryFn: () => fetchOwnerDashboard() });
   const openComplaints = useQuery({
     queryKey: ['owner-complaints-open-count'],
@@ -100,7 +103,15 @@ export function OwnerDashboardScreen() {
               </Text>
             ) : null}
           </View>
-          <OwnerNotificationBell />
+          <View style={styles.headerActions}>
+            <PressableScale
+              onPress={() => setDarkMode(!darkMode)}
+              style={[styles.themeBtn, { backgroundColor: colors.card, borderColor: colors.line }]}
+            >
+              <Ionicons name={darkMode ? 'sunny-outline' : 'moon-outline'} size={18} color={colors.ink} />
+            </PressableScale>
+            <OwnerNotificationBell />
+          </View>
         </View>
       </FadeInUp>
 
@@ -399,6 +410,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+  },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  themeBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   actions: {
     flexDirection: 'row',

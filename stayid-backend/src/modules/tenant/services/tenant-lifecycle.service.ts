@@ -53,7 +53,7 @@ export class TenantLifecycleService {
         title: `Checked in — ${stay.property.propertyName}`,
         body: pinSet
           ? `Welcome ${identity.fullName.split(' ')[0]}! Your stay is active. Open the app to view rent, room details, and updates.`
-          : `Welcome ${identity.fullName.split(' ')[0]}! Set your 4-digit PIN to access the StayID tenant app.`,
+          : `Welcome ${identity.fullName.split(' ')[0]}! Set your 4-digit PIN to access the nexStayIn tenant app.`,
         payload: {
           type: 'checkin',
           stayId,

@@ -1,5 +1,5 @@
 /**
- * Build StayID for Azure App Service (API + owner/admin dashboard only).
+ * Build nexStayIn for Azure App Service (API + owner/admin dashboard only).
  * Excludes: docs/, frontend/tenant/, dev seed data packaging.
  *
  * Output: deploy/azure/  and  deploy/stayid-azure.zip
@@ -25,7 +25,7 @@ function run(cmd, args, cwd = root, env = process.env) {
   if (r.status !== 0) process.exit(r.status ?? 1);
 }
 
-console.log('═══ StayID Azure package (dashboard + API, no tenant app) ═══\n');
+console.log('═══ nexStayIn Azure package (dashboard + API, no tenant app) ═══\n');
 
 const buildEnv = {
   ...process.env,

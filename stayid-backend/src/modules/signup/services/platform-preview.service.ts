@@ -138,7 +138,7 @@ export class PlatformPreviewService {
       ? `${topProperty.propertyName}${topProperty.city ? ` · ${topProperty.city}` : ''}`
       : properties[0]
         ? `${properties[0].propertyName}${properties[0].city ? ` · ${properties[0].city}` : ''}`
-        : 'StayID platform';
+        : 'nexStayIn platform';
 
     const overviewRows = pendingPayments.slice(0, 5).map((payment) => ({
       name: maskName(payment.stay.user.fullName),
@@ -204,7 +204,7 @@ export class PlatformPreviewService {
         },
         {
           title: `${ownerCount} PG owners`,
-          body: `Managing check-ins, rent, and occupancy with StayID${occupancyRate ? ` at ${occupancyRate}% average occupancy` : ''}.`,
+          body: `Managing check-ins, rent, and occupancy with nexStayIn${occupancyRate ? ` at ${occupancyRate}% average occupancy` : ''}.`,
         },
       ],
     };

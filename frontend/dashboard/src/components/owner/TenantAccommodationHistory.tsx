@@ -37,7 +37,7 @@ function isCurrentStay(status: string) {
 export function TenantAccommodationHistory({
   history,
   title = 'Where they have stayed',
-  description = 'PG, hostel, and co-living stays recorded on StayID (your properties and others on the network).',
+  description = 'PG, hostel, and co-living stays recorded on nexStayIn (your properties and others on the network).',
   onSubmitFeedback,
   feedbackSubmitting,
 }: {
@@ -54,7 +54,7 @@ export function TenantAccommodationHistory({
         <EmptyState
           className="mt-4"
           title="No stay history yet"
-          description="This tenant has not checked in to any property on StayID."
+          description="This tenant has not checked in to any property on nexStayIn."
         />
       </Card>
     );
@@ -108,7 +108,7 @@ function StayHistoryItem({
             {stay.is_your_property ? (
               <Badge tone="success">Your property</Badge>
             ) : (
-              <Badge tone="neutral">Other StayID property</Badge>
+              <Badge tone="neutral">Other nexStayIn property</Badge>
             )}
             {isMostRecent && <Badge tone="warn">Most recent</Badge>}
           </div>

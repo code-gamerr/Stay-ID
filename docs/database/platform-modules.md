@@ -1,4 +1,4 @@
-# StayID Platform Database Modules
+# nexStayIn Platform Database Modules
 
 Extension schemas for the PG Operating System layer. **Existing v1 tables are unchanged** — see `stayid-backend/prisma/schema.prisma`.
 

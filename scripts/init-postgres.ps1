@@ -1,4 +1,4 @@
-# Creates local StayID PostgreSQL role + database (matches .env DATABASE_URL).
+# Creates local nexStayIn PostgreSQL role + database (matches .env DATABASE_URL).
 # Usage:
 #   .\scripts\init-postgres.ps1
 #   .\scripts\init-postgres.ps1 -PostgresPassword 'your-postgres-password'

@@ -243,7 +243,7 @@ export function OwnerTenantRegistrationPage() {
       <div className="mx-auto max-w-4xl space-y-6">
         <PageHeader
           title="Manual registration"
-          description="Create a new tenant profile in StayID."
+          description="Create a new tenant profile in nexStayIn."
         />
         {step === 0 && (
           <Card className="p-6 sm:p-8">
@@ -786,7 +786,7 @@ export function OwnerTenantRegistrationPage() {
               {accommodation.data && accommodation.data.history.length > 0 && (
                 <TenantAccommodationHistory
                   history={accommodation.data.history}
-                  title="Previous stays on StayID"
+                  title="Previous stays on nexStayIn"
                   description="Where this tenant has stayed before (your properties and others on the network)."
                 />
               )}

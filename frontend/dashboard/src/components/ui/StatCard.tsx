@@ -32,7 +32,7 @@ export function StatCard({
       variants={staggerItem}
       whileHover={{ y: -4, transition: { duration: 0.2 } }}
       className={cn(
-        'group relative overflow-hidden rounded-2xl border border-line/70 bg-white p-5 shadow-card transition-shadow hover:shadow-cardHover',
+        'group relative overflow-hidden rounded-2xl border border-line/70 bg-surface p-5 shadow-card transition-shadow hover:shadow-cardHover',
         to && 'cursor-pointer',
       )}
     >

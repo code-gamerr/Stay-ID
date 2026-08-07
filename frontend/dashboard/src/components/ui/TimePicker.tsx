@@ -64,7 +64,7 @@ export function TimePicker({
       )}
       <div
         className={cn(
-          'rounded-xl border bg-white shadow-sm transition-all',
+          'rounded-xl border bg-surface shadow-sm transition-all',
           error ? 'border-rust' : 'border-line',
           disabled && 'opacity-60',
         )}

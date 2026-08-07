@@ -24,8 +24,7 @@ export function RequireAuth({ children }: { children: React.ReactNode }) {
     );
   }
 
-  const tokenAfterBoot = useSessionStore((s) => s.accessToken);
-  if (!tokenAfterBoot) {
+  if (!accessToken) {
     const loginPath = location.pathname.startsWith('/admin') ? '/console/access' : '/login';
     return <Navigate to={loginPath} replace state={{ from: location.pathname }} />;
   }

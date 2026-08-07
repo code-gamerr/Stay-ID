@@ -30,7 +30,7 @@ export function OwnerPropertiesScreen() {
           <EmptyState
             icon="business-outline"
             title="No properties yet"
-            description="Add a property from the StayID web dashboard to manage it here."
+            description="Add a property from the nexStayIn web dashboard to manage it here."
           />
         </Card>
       ) : (

@@ -77,7 +77,7 @@ export class AdminSupportService {
       await this.prisma.tenantInAppNotification.create({
         data: {
           userId: existing.userId,
-          title: 'StayID support update',
+          title: 'nexStayIn support update',
           body:
             dto.adminNotes?.trim() ||
             `Your support case "${existing.title}" was marked ${dto.status.toLowerCase().replace('_', ' ')}.`,

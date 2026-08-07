@@ -33,7 +33,7 @@ function contactOwner(me: TenantMe) {
     void appDialog.alert({
       title: 'Owner contact unavailable',
       message:
-        'Your PG owner has not shared a contact number yet. Use Support to reach StayID help.',
+        'Your PG owner has not shared a contact number yet. Use Support to reach nexStayIn help.',
       icon: 'call-outline',
       iconTone: 'warn',
     });
@@ -51,13 +51,15 @@ function contactOwner(me: TenantMe) {
 
 function formatStayId(identityUserId?: string | null) {
   const code = (identityUserId || '000000').replace(/-/g, '').slice(-6).toUpperCase();
-  return `Stay ID ${code}`;
+  return `nexStayIn ${code}`;
 }
 
 export function HomeScreen() {
   const navigation = useAppNavigation();
   const themeColors = useThemeColors();
   const pushEnabled = usePrefsStore((s) => s.pushEnabled);
+  const darkMode = usePrefsStore((s) => s.darkMode);
+  const setDarkMode = usePrefsStore((s) => s.setDarkMode);
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -153,18 +155,33 @@ export function HomeScreen() {
               </View>
             </View>
           </PressableScale>
-          <PressableScale
-            style={[
-              styles.bell,
-              { backgroundColor: themeColors.card, borderColor: themeColors.line },
-            ]}
-            onPress={() => navigation.navigate('Notifications')}
-          >
-            <Ionicons name="notifications-outline" size={22} color={themeColors.ink} />
-            {unread > 0 ? (
-              <View style={[styles.bellDot, { borderColor: themeColors.card }]} />
-            ) : null}
-          </PressableScale>
+          <View style={styles.headerActions}>
+            <PressableScale
+              style={[
+                styles.bell,
+                { backgroundColor: themeColors.card, borderColor: themeColors.line },
+              ]}
+              onPress={() => setDarkMode(!darkMode)}
+            >
+              <Ionicons
+                name={darkMode ? 'sunny-outline' : 'moon-outline'}
+                size={20}
+                color={themeColors.ink}
+              />
+            </PressableScale>
+            <PressableScale
+              style={[
+                styles.bell,
+                { backgroundColor: themeColors.card, borderColor: themeColors.line },
+              ]}
+              onPress={() => navigation.navigate('Notifications')}
+            >
+              <Ionicons name="notifications-outline" size={22} color={themeColors.ink} />
+              {unread > 0 ? (
+                <View style={[styles.bellDot, { borderColor: themeColors.card }]} />
+              ) : null}
+            </PressableScale>
+          </View>
         </View>
 
         <StayIdCard
@@ -307,6 +324,7 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     minHeight: 52,
   },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   greetRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, flex: 1, minWidth: 0 },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   bell: {

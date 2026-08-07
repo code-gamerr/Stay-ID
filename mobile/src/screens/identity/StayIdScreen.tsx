@@ -9,7 +9,7 @@ import { fetchTenantMe } from '../../api/queries';
 export function StayIdScreen() {
   const me = useQuery({ queryKey: ['tenant-me'], queryFn: fetchTenantMe });
   const profile = me.data?.profile;
-  const stayIdNo = `Stay ID ${(me.data?.identity_user_id || '000000').replace(/-/g, '').slice(-6).toUpperCase()}`;
+  const stayIdNo = `nexStayIn ${(me.data?.identity_user_id || '000000').replace(/-/g, '').slice(-6).toUpperCase()}`;
 
   const checks = [
     { label: 'Aadhaar', ok: profile?.aadhaar_verified },
@@ -31,7 +31,7 @@ export function StayIdScreen() {
           <StayIdCard
             stayId={stayIdNo}
             name={profile.full_name}
-            overline="StayID Digital Identity"
+            overline="nexStayIn Digital Identity"
             nameFirst
             topRight={<Ionicons name="shield-checkmark" size={22} color={colors.white} />}
             footer={

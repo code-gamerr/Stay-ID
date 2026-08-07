@@ -1,4 +1,4 @@
-/** ESLint config for the StayID tenant app (React + Vite, ESLint 8 legacy format). */
+/** ESLint config for the nexStayIn tenant app (React + Vite, ESLint 8 legacy format). */
 module.exports = {
   root: true,
   parser: '@typescript-eslint/parser',

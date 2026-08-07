@@ -17,7 +17,7 @@ const links = [
   },
   {
     to: '/support',
-    label: 'StayID support',
+    label: 'nexStayIn support',
     description: 'Contact platform support about the app',
     icon: Headphones,
   },

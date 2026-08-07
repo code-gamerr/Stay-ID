@@ -42,7 +42,7 @@ export function BiometricGate({ children }: { children: ReactNode }) {
         return;
       }
       const res = await LocalAuthentication.authenticateAsync({
-        promptMessage: 'Unlock StayID',
+        promptMessage: 'Unlock nexStayIn',
         cancelLabel: 'Cancel',
         disableDeviceFallback: false,
       });
@@ -104,7 +104,7 @@ function BiometricLockScreen({ busy, onUnlock }: { busy: boolean; onUnlock: () =
     <View style={[styles.lock, { backgroundColor: colors.bg }]}>
       <BrandMark size={72} showWordmark={false} />
       <Text variant="h2" center style={{ marginTop: spacing.lg }} color={colors.ink}>
-        StayID is locked
+        nexStayIn is locked
       </Text>
       <Text
         variant="bodyMuted"

@@ -128,7 +128,7 @@ export function TenantComplaintsPage() {
                 <div className="mt-3 rounded-xl border border-success/25 bg-success/5 p-3">
                   <TenantHouseFeedbackForm
                     title="How was this handled?"
-                    description="Your feedback is sent to StayID admin for PG quality monitoring."
+                    description="Your feedback is sent to nexStayIn admin for PG quality monitoring."
                     disabled={submitFeedback.isPending}
                     onSubmit={async (body) => {
                       setError(undefined);

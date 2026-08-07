@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-/** Extract a user-facing message from StayID API error responses. */
+/** Extract a user-facing message from nexStayIn API error responses. */
 export function getApiErrorMessage(error: unknown, fallback: string): string {
   if (!axios.isAxiosError(error)) return fallback;
   const raw = error.response?.data?.message;

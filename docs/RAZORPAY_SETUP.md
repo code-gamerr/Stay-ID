@@ -1,6 +1,6 @@
 # Razorpay — owner signup payments
 
-StayID uses **Razorpay** for owner subscription checkout (Starter / Growth plans).
+nexStayIn uses **Razorpay** for owner subscription checkout (Starter / Growth plans).
 
 ## 1. Create Razorpay account
 

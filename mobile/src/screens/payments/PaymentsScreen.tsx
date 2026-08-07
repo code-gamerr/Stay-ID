@@ -87,14 +87,14 @@ export function PaymentsScreen() {
         amount: session.amount_paise,
         currency: session.currency || 'INR',
         order_id: session.order_id,
-        name: 'StayID',
+        name: 'nexStayIn',
         description: session.description || 'Stay payment',
         prefill: {
           name: session.prefill.name,
           email: session.prefill.email,
           contact: session.prefill.contact,
         },
-        theme: { color: '#0F5C4D' },
+        theme: { color: '#0D9488' },
         notes: { payment_id: session.payment_id },
       },
       {

@@ -39,6 +39,7 @@ import {
   viewport,
 } from './landing-motion';
 import { ContactSalesModal } from '../signup/ContactSalesModal';
+import { BrandLogo } from '../../components/brand/BrandLockup';
 import { mobileAppDownloadUrl, isDirectAppFileDownload } from '../../lib/mobile-app-download';
 
 const navLinks = [
@@ -239,8 +240,8 @@ const plans = [
 
 const faqs = [
   {
-    q: 'Is StayID only for PGs?',
-    a: 'StayID is built for PGs, hostels, co-living, and any shared accommodation where identity, beds, and rent cycles matter.',
+    q: 'Is nexStayIn only for PGs?',
+    a: 'nexStayIn is built for PGs, hostels, co-living, and any shared accommodation where identity, beds, and rent cycles matter.',
   },
   {
     q: 'How does Aadhaar verification work?',
@@ -259,7 +260,7 @@ const faqs = [
 const testimonials = [
   {
     quote:
-      'We replaced three WhatsApp groups and a rent Excel with StayID. Check-in with Aadhaar alone saved hours every week.',
+      'We replaced three WhatsApp groups and a rent Excel with nexStayIn. Check-in with Aadhaar alone saved hours every week.',
     name: 'Rajesh K.',
     role: 'Owner, 48-bed PG · Bengaluru',
   },
@@ -572,19 +573,15 @@ export function LandingPage() {
           WebkitBackdropFilter: headerBackdrop,
         }}
       >
-        <div className="landing-shell flex h-[4.25rem] items-center gap-2 sm:h-[4.5rem] sm:gap-3 lg:gap-4">
-          <Link to="/" className="group flex min-w-0 shrink-0 items-center gap-2">
-            <motion.div
-              className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-violet-600 to-orange-500 shadow-md shadow-violet-500/25 sm:h-10 sm:w-10 sm:rounded-2xl sm:shadow-lg"
-              whileHover={{ rotate: [0, -6, 6, 0], scale: 1.05 }}
-              transition={{ duration: 0.4 }}
-            >
-              <span className="font-landing-display text-base font-extrabold text-white sm:text-lg">
-                S
-              </span>
-            </motion.div>
-            <span className="font-landing-display text-base font-bold tracking-tight text-stone-900 sm:text-xl">
-              StayID
+        <div className="landing-shell flex h-[4.75rem] items-center gap-2 sm:h-[5rem] sm:gap-3 lg:gap-4">
+          <Link
+            to="/"
+            className="group flex min-w-0 shrink-0 items-center gap-2.5"
+            aria-label="nexStayIn home"
+          >
+            <BrandLogo className="h-14 w-14 shrink-0 object-contain sm:h-16 sm:w-16" />
+            <span className="font-landing-display text-lg font-bold tracking-tight text-stone-900 sm:text-xl">
+              nexStayIn
             </span>
           </Link>
 
@@ -622,7 +619,7 @@ export function LandingPage() {
             <a
               href={mobileAppDownloadUrl}
               {...(isDirectAppFileDownload
-                ? { download: 'stayid.apk' as const }
+                ? { download: 'nexStayIn.apk' as const }
                 : { target: '_blank' as const, rel: 'noopener noreferrer' as const })}
               className="hidden items-center gap-1.5 rounded-full px-3 py-2 text-sm font-semibold text-stone-600 transition hover:bg-white/50 hover:text-violet-700 md:inline-flex"
             >
@@ -681,7 +678,7 @@ export function LandingPage() {
                 <a
                   href={mobileAppDownloadUrl}
                   {...(isDirectAppFileDownload
-                    ? { download: 'stayid.apk' as const }
+                    ? { download: 'nexStayIn.apk' as const }
                     : { target: '_blank' as const, rel: 'noopener noreferrer' as const })}
                   onClick={() => setMobileNavOpen(false)}
                   className="touch-btn flex w-full items-center gap-2 rounded-xl px-3 py-3 text-sm font-semibold text-stone-700 hover:bg-violet-50"
@@ -738,7 +735,7 @@ export function LandingPage() {
               variants={heroItem}
               className="mt-5 max-w-xl text-base font-medium leading-relaxed text-stone-700 sm:mt-6 sm:text-lg"
             >
-              StayID unifies identity verification, bed-level occupancy, rent collection, and
+              nexStayIn unifies identity verification, bed-level occupancy, rent collection, and
               operations — the ERP your PG deserved, with a fraud-aware trust layer built in.
             </motion.p>
             <motion.div
@@ -762,7 +759,7 @@ export function LandingPage() {
               <motion.a
                 href={mobileAppDownloadUrl}
                 {...(isDirectAppFileDownload
-                  ? { download: 'stayid.apk' as const }
+                  ? { download: 'nexStayIn.apk' as const }
                   : { target: '_blank' as const, rel: 'noopener noreferrer' as const })}
                 className="inline-flex w-full items-center justify-center gap-2 rounded-full border-2 border-violet-300 bg-white px-7 py-3.5 text-sm font-bold text-violet-900 shadow-sm sm:w-auto"
                 whileHover={{ scale: 1.03, borderColor: '#7c3aed', backgroundColor: '#f5f3ff' }}
@@ -1261,7 +1258,7 @@ export function LandingPage() {
               <motion.a
                 href={mobileAppDownloadUrl}
                 {...(isDirectAppFileDownload
-                  ? { download: 'stayid.apk' as const }
+                  ? { download: 'nexStayIn.apk' as const }
                   : { target: '_blank' as const, rel: 'noopener noreferrer' as const })}
                 className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-violet-300/80 bg-white/80 px-8 py-3.5 text-sm font-semibold text-violet-900 backdrop-blur-sm transition hover:border-violet-400 hover:bg-white sm:w-auto lg:min-w-[11rem]"
                 whileHover={{ scale: 1.03 }}
@@ -1309,11 +1306,11 @@ export function LandingPage() {
         <div className="landing-shell relative">
           <div className="grid gap-12 sm:grid-cols-2 sm:gap-16 lg:grid-cols-[minmax(0,1fr)_auto_auto] lg:gap-24">
             <div className="max-w-sm">
-              <Link to="/" className="inline-flex items-center gap-2">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-violet-600 to-orange-500 text-sm font-bold text-white">
-                  S
-                </div>
-                <span className="font-landing-display text-lg font-bold text-white">StayID</span>
+              <Link to="/" className="inline-flex items-center gap-3" aria-label="nexStayIn home">
+                <BrandLogo className="h-14 w-14 shrink-0 object-contain" />
+                <span className="font-landing-display text-2xl font-bold tracking-tight text-white">
+                  nexStayIn
+                </span>
               </Link>
               <p className="mt-4 text-sm font-medium leading-relaxed text-stone-500">
                 PG & hostel operating system — identity, beds, rent, and trust in one dashboard.
@@ -1365,7 +1362,7 @@ export function LandingPage() {
                   <a
                     href={mobileAppDownloadUrl}
                     {...(isDirectAppFileDownload
-                      ? { download: 'stayid.apk' as const }
+                      ? { download: 'nexStayIn.apk' as const }
                       : { target: '_blank' as const, rel: 'noopener noreferrer' as const })}
                     className="transition hover:text-white"
                   >
@@ -1406,7 +1403,7 @@ export function LandingPage() {
 
           <div className="mt-14 flex flex-col gap-4 border-t border-white/10 pt-6 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-sm text-stone-600">
-              © {new Date().getFullYear()} StayID · PG & hostel operations
+              © {new Date().getFullYear()} nexStayIn · PG & hostel operations
             </p>
             <div className="flex gap-6 text-sm font-medium text-stone-500">
               <a

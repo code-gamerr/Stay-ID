@@ -1,6 +1,7 @@
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Bell, BedDouble, CreditCard, Home, User } from 'lucide-react';
+import { BrandLockup } from '../brand/BrandLockup';
 import { cn } from '../../lib/cn';
 import { useSessionStore } from '../../store/session';
 import { AnimatedOutlet } from '../motion/AnimatedOutlet';
@@ -37,10 +38,11 @@ export function TenantShellLayout() {
       <header className="safe-top sticky top-0 z-10 border-b border-line bg-surface/95 px-4 py-3 backdrop-blur">
         <div className="mx-auto flex max-w-lg items-center justify-between">
           <div>
-            <p className="font-display text-base font-extrabold tracking-tight text-ink">
-              Stay<span className="text-brand">ID</span>
-            </p>
-            <p className="text-xs text-ink-muted">{fullName ?? 'Tenant'}</p>
+            <BrandLockup
+              logoClassName="h-8 w-8 shrink-0 object-contain"
+              wordmarkClassName="h-5 w-auto max-w-[7.5rem] object-contain object-left"
+            />
+            <p className="mt-0.5 text-xs text-ink-muted">{fullName ?? 'Tenant'}</p>
           </div>
           <button
             type="button"

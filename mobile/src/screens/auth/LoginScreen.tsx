@@ -325,7 +325,7 @@ export function LoginScreen() {
 
           <FadeInUp delay={200}>
           <Text variant="captionMuted" center style={styles.legal} color={colors.inkMuted}>
-            Your data is encrypted and secure. By continuing you agree to StayID's Terms & Privacy
+            Your data is encrypted and secure. By continuing you agree to nexStayIn's Terms & Privacy
             Policy.
           </Text>
           </FadeInUp>

@@ -1,4 +1,4 @@
-// Metro config for the standalone Expo app inside the Stay-ID monorepo.
+// Metro config for the standalone Expo app inside the nexStayIn monorepo.
 const path = require('path');
 const { getDefaultConfig } = require('expo/metro-config');
 

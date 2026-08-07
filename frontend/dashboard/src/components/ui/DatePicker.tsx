@@ -163,7 +163,7 @@ export function DatePicker({
           width: panelPos.width,
           zIndex: 9999,
         }}
-        className="overflow-hidden rounded-2xl border border-line/80 bg-white shadow-2xl shadow-slate-900/15"
+        className="overflow-hidden rounded-2xl border border-line/80 bg-surface shadow-2xl shadow-slate-900/15"
       >
         <div className="flex items-center justify-between border-b border-line/70 bg-gradient-to-r from-brand/5 to-white px-3 py-2.5">
           <button
@@ -272,7 +272,7 @@ export function DatePicker({
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
         className={cn(
-          'touch-input flex w-full items-center justify-between gap-2 rounded-xl border bg-white px-4 py-2.5 text-left text-sm shadow-sm transition-all',
+          'touch-input flex w-full items-center justify-between gap-2 rounded-xl border bg-surface px-4 py-2.5 text-left text-sm shadow-sm transition-all',
           'hover:border-brand/40 focus:border-brand focus:outline-none focus:ring-4 focus:ring-brand/15',
           open && 'border-brand ring-4 ring-brand/15',
           outOfRange || error ? 'border-rust' : 'border-line',

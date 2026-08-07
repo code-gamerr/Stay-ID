@@ -166,7 +166,7 @@ export class CheckoutService {
       data: {
         userId: stay.userId,
         title: `Check-out from ${stay.property.propertyName}`,
-        body: 'Please rate your stay out of 10. Your feedback is linked to this property for StayID quality monitoring.',
+        body: 'Please rate your stay out of 10. Your feedback is linked to this property for nexStayIn quality monitoring.',
         payload: {
           type: 'checkout_feedback',
           stayId,

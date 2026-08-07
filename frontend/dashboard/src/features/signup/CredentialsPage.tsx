@@ -25,7 +25,7 @@ export function CredentialsPage() {
   async function copyAll() {
     if (!creds) return;
     await navigator.clipboard.writeText(
-      `StayID owner login\nEmail: ${creds.login_email}\nPassword: ${creds.password}\nSign in: ${window.location.origin}/login`,
+      `nexStayIn owner login\nEmail: ${creds.login_email}\nPassword: ${creds.password}\nSign in: ${window.location.origin}/login`,
     );
     setCopied(true);
     setTimeout(() => setCopied(false), 2500);

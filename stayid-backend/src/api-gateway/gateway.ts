@@ -107,7 +107,7 @@ export function configureGateway(app: INestApplication) {
 
   if (shouldEnableSwagger()) {
     const config = new DocumentBuilder()
-      .setTitle('StayID Enterprise API')
+      .setTitle('nexStayIn Enterprise API')
       .setDescription('Identity, stay lifecycle, trust, threat, and rental infrastructure')
       .setVersion('1.0.0')
       .addBearerAuth()

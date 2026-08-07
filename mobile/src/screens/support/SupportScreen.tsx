@@ -67,7 +67,7 @@ export function SupportScreen() {
       icon: 'help-circle-outline' as const,
       onPress: () =>
         void appDialog.alert({
-          title: 'StayID FAQs',
+          title: 'nexStayIn FAQs',
           message: [
             '• How do I pay rent? Open Pay and tap Pay Now on a pending bill.',
             '• How do I raise a complaint? Home → Complaints, or Profile → Complaints.',

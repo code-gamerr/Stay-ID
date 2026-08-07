@@ -97,7 +97,7 @@ export function SubOwnerManagePanel({ api, queryKey, title, description }: Props
   async function copyCreds() {
     if (!createdCreds) return;
     await navigator.clipboard.writeText(
-      `StayID sub-owner login\nEmail: ${createdCreds.email}\nPassword: ${createdCreds.password}\nURL: ${window.location.origin}/login?intent=owner`,
+      `nexStayIn sub-owner login\nEmail: ${createdCreds.email}\nPassword: ${createdCreds.password}\nURL: ${window.location.origin}/login?intent=owner`,
     );
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);

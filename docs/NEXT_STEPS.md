@@ -1,6 +1,6 @@
-# What to do next (local StayID)
+# What to do next (local nexStayIn)
 
-Follow these steps in order from the repo root (`Stay-ID`). You only need to do **steps 1–2 once**; after that, use **step 3** whenever you develop.
+Follow these steps in order from the repo root (`nexStayIn`). You only need to do **steps 1–2 once**; after that, use **step 3** whenever you develop.
 
 ---
 
@@ -11,7 +11,7 @@ PostgreSQL must be running (Windows service **postgresql-x64-18** or similar).
 Create the app database user and database (matches `.env`):
 
 ```powershell
-cd "C:\Users\Arnav Singh\Documents\Codes\Major Projects\Stay-ID"
+cd "C:\Users\Arnav Singh\Documents\Codes\Major Projects\nexStayIn"
 npm run db:init
 ```
 
@@ -39,7 +39,7 @@ npm run dev
 
 Wait until you see something like:
 
-- `StayID API http://localhost:3000/api/docs`
+- `nexStayIn API http://localhost:3000/api/docs`
 - Vite ready on port **5173**
 
 **Check:**

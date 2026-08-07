@@ -6,7 +6,7 @@ Read this before deploying. **MedMX Labs is not touched.**
 
 | Component | Description |
 |-----------|-------------|
-| **StayID API** | NestJS backend (`stayid-backend/dist`) — auth, owners, properties, stays, billing, admin |
+| **nexStayIn API** | NestJS backend (`stayid-backend/dist`) — auth, owners, properties, stays, billing, admin |
 | **Owner dashboard** | Marketing site, owner signup, owner console (`/owner/*`) |
 | **Admin console** | Platform admin at `/console/access` and `/admin/*` |
 | **PostgreSQL schema** | All tables via Prisma — fresh `stayid` database on Azure |

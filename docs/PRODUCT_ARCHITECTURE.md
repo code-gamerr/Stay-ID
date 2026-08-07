@@ -1,9 +1,9 @@
-# StayID Product Architecture
+# nexStayIn Product Architecture
 
 > **Living document** — maps the full PG OS + trust platform vision to what is shipped, scaffolded, and planned.  
 > **Last updated:** May 2026 · **Schema version:** 53 Prisma models across 10 PostgreSQL schemas
 
-StayID is a **PG / Hostel Property Management Operating System** combined with **tenant identity and trust infrastructure**. Owners get tenant management, occupancy, payments, and (planned) automation in one product. Admins get platform oversight, fraud tools, and a full database browser.
+nexStayIn is a **PG / Hostel Property Management Operating System** combined with **tenant identity and trust infrastructure**. Owners get tenant management, occupancy, payments, and (planned) automation in one product. Admins get platform oversight, fraud tools, and a full database browser.
 
 **Positioning:** ERP for PGs/hostels + tenant trust layer + operational automation system.
 

@@ -98,9 +98,19 @@ export function MeshBackground({ style, variant = 'soft' }: Props) {
         style={[
           styles.softOrb,
           styles.softOrbA,
-          { backgroundColor: dark ? 'rgba(42,155,130,0.16)' : 'rgba(15,92,77,0.1)' },
+          { backgroundColor: dark ? 'rgba(45,212,191,0.16)' : 'rgba(13,148,136,0.12)' },
         ]}
         duration={4800}
+      />
+      <SoftOrb
+        style={[
+          styles.softOrb,
+          styles.softOrbB,
+          { backgroundColor: dark ? 'rgba(20,184,166,0.12)' : 'rgba(15,118,110,0.08)' },
+        ]}
+        duration={5600}
+        fromOpacity={0.25}
+        toOpacity={0.45}
       />
     </View>
   );
@@ -119,4 +129,5 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   softOrbA: { width: 280, height: 280, top: -80, right: -80 },
+  softOrbB: { width: 220, height: 220, bottom: -40, left: -70 },
 });

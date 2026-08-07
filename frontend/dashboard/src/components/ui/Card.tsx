@@ -16,7 +16,7 @@ export const Card = forwardRef<HTMLDivElement, Props>(function Card(
 ) {
   const reduced = useReducedMotion();
   const baseClass = cn(
-    'rounded-2xl border border-line/80 bg-white p-5 shadow-card',
+    'rounded-2xl border border-line/80 bg-surface p-5 shadow-card',
     glass && 'glass',
     hover && 'transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-cardHover',
     className,

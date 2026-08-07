@@ -24,7 +24,7 @@ npm run setup
 
 Self-serve owners pay via **Razorpay** and receive a **one-time** credentials URL after payment (not emailed). Configure keys in `.env` — see **`docs/RAZORPAY_SETUP.md`**. Admins can still provision owners manually under **Admin → PG owners**.
 
-These addresses are not real inboxes; they exist only for StayID login.
+These addresses are not real inboxes; they exist only for nexStayIn login.
 
 ## Troubleshooting login
 

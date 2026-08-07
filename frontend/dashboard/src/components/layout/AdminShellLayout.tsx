@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Menu, X, Shield, LogOut } from 'lucide-react';
 import { NavLink, useNavigate } from 'react-router-dom';
+import { BrandLogo } from '../brand/BrandLockup';
 import { cn } from '../../lib/cn';
 import { logoutSession } from '../../lib/logout';
 import { useSessionStore } from '../../store/session';
@@ -64,7 +65,7 @@ function AdminHeaderBar({ onOpenMenu }: { onOpenMenu: () => void }) {
               <span className="sm:hidden">Admin</span>
               <span className="hidden sm:inline">Platform administration</span>
             </p>
-            <p className="truncate text-xs text-ink-muted lg:hidden">StayID Admin console</p>
+            <p className="truncate text-xs text-ink-muted lg:hidden">nexStayIn Admin console</p>
           </div>
         </div>
 
@@ -175,11 +176,11 @@ export function AdminShellLayout({
       >
         <div className="shrink-0 border-b border-white/10 px-5 py-6">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-admin to-indigo-500 text-white shadow-lg shadow-admin/25">
-              <Shield size={20} />
-            </div>
-            <div>
-              <p className="font-display text-lg font-bold text-white">StayID</p>
+            <BrandLogo className="h-14 w-14 shrink-0 object-contain" />
+            <div className="min-w-0">
+              <p className="truncate font-display text-lg font-bold tracking-tight text-slate-100">
+                nexStayIn
+              </p>
               <p className="text-[11px] text-indigo-300/80">Admin console</p>
             </div>
           </div>
@@ -207,8 +208,13 @@ export function AdminShellLayout({
               exit={{ x: '-100%' }}
               transition={{ duration: 0.35, ease }}
             >
-              <div className="flex justify-between border-b border-white/10 px-5 py-4">
-                <span className="font-display font-bold text-white">Admin</span>
+              <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <BrandLogo className="h-8 w-8 shrink-0 object-contain" />
+                  <p className="truncate font-display text-base font-bold tracking-tight text-slate-100">
+                    nexStayIn
+                  </p>
+                </div>
                 <button type="button" onClick={() => setMobileOpen(false)} className="p-2 text-slate-400">
                   <X size={20} />
                 </button>

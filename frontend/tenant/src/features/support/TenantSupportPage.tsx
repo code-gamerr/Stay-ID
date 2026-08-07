@@ -40,7 +40,7 @@ export function TenantSupportPage() {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="font-display text-xl font-bold text-ink">StayID support</h1>
+        <h1 className="font-display text-xl font-bold text-ink">nexStayIn support</h1>
         <p className="text-sm text-ink-muted">Contact platform support — not your PG owner.</p>
       </div>
 
@@ -74,7 +74,7 @@ export function TenantSupportPage() {
           disabled={create.isPending || title.length < 3 || description.length < 10}
           onClick={() => create.mutate()}
         >
-          Submit to StayID
+          Submit to nexStayIn
         </Button>
         {error ? <p className="text-sm text-rust">{error}</p> : null}
       </Card>

@@ -30,23 +30,33 @@ export function Card({
     {
       backgroundColor: colors.card,
       borderColor: colors.line,
-      borderWidth: bordered ? 1 : 0,
+      borderWidth: bordered ? 1 : StyleSheet.hairlineWidth,
     },
     padded && styles.padded,
   ];
 
   // Layout styles (width / flex) must sit on the outermost wrapper.
-  // Otherwise % widths resolve against a shrink-wrapped FadeInUp and text stacks letter-by-letter.
+  // Otherwise % widths resolve against a shrink-wrapped parent and text stacks.
   const body = animate ? (
-    <FadeInUp delay={delay} style={style}>
+    <FadeInUp delay={delay} style={[{ flexGrow: 1, minWidth: 0 }, style]}>
       <View style={surface}>{children}</View>
     </FadeInUp>
   ) : (
-    <View style={[surface, style]}>{children}</View>
+    <View style={[surface, { flexGrow: 1, minWidth: 0 }, style]}>{children}</View>
   );
 
   if (onPress) {
-    return <PressableScale onPress={onPress}>{body}</PressableScale>;
+    return (
+      <PressableScale onPress={onPress} style={[{ flex: 1, minWidth: 0 }, style]}>
+        {animate ? (
+          <FadeInUp delay={delay}>
+            <View style={surface}>{children}</View>
+          </FadeInUp>
+        ) : (
+          <View style={surface}>{children}</View>
+        )}
+      </PressableScale>
+    );
   }
   return body;
 }
@@ -55,6 +65,7 @@ const styles = StyleSheet.create({
   card: {
     borderRadius: radius.xl,
     overflow: 'hidden',
+    width: '100%',
   },
   padded: {
     padding: spacing.xl,

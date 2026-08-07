@@ -1,8 +1,8 @@
-# StayID
+# nexStayIn
 
 **Centralized tenant identity, stay lifecycle, and trust infrastructure for PGs, hostels, and co-living operators.**
 
-StayID gives property operators one place to register tenants (including Aadhaar-backed identity), manage rooms and occupancy, run check-in/check-out, track payments, and give platform admins visibility into fraud, verification, and signups. The product ships as a **monorepo**: a NestJS API, a React dashboard (marketing landing + owner + admin consoles), and PostgreSQL.
+nexStayIn gives property operators one place to register tenants (including Aadhaar-backed identity), manage rooms and occupancy, run check-in/check-out, track payments, and give platform admins visibility into fraud, verification, and signups. The product ships as a **monorepo**: a NestJS API, a React dashboard (marketing landing + owner + admin consoles), and PostgreSQL.
 
 ---
 
@@ -70,7 +70,7 @@ StayID gives property operators one place to register tenants (including Aadhaar
 
 ## Architecture
 
-StayID v1 is a **modular monolith** (not microservices): one API process, one PostgreSQL database, logical schemas per domain.
+nexStayIn v1 is a **modular monolith** (not microservices): one API process, one PostgreSQL database, logical schemas per domain.
 
 ```mermaid
 flowchart TB
@@ -126,7 +126,7 @@ Local development does **not** require Docker. Redis and RabbitMQ are optional f
 ## Repository structure
 
 ```
-Stay-ID/
+nexStayIn/
 ├── .env                    # Single env file (gitignored) — see scripts/env.template
 ├── package.json            # Root scripts: dev, setup, db:init
 ├── scripts/                # env setup, Prisma helpers, Postgres bootstrap
@@ -156,8 +156,8 @@ All commands run from the **repository root**.
 ### 1. Clone and install
 
 ```bash
-git clone <your-repo-url> Stay-ID
-cd Stay-ID
+git clone <your-repo-url> nexStayIn
+cd nexStayIn
 npm install
 ```
 
@@ -206,7 +206,7 @@ npm run dev
 
 Wait for:
 
-- `StayID API` on **http://localhost:3000**
+- `nexStayIn API` on **http://localhost:3000**
 - Vite on **http://localhost:5173**
 
 **First-time checklist:** [`docs/NEXT_STEPS.md`](docs/NEXT_STEPS.md)
@@ -280,7 +280,7 @@ Those values come from `SEED_*` in your `.env`. Re-run `npm run setup` after cha
 sequenceDiagram
   participant A as Admin
   participant UI as Dashboard
-  participant API as StayID API
+  participant API as nexStayIn API
   participant DB as PostgreSQL
 
   A->>UI: Open /console/access
@@ -484,5 +484,5 @@ Private / all rights reserved unless a `LICENSE` file is added to this repositor
 ---
 
 <p align="center">
-  <strong>StayID</strong> — one identity, every stay.
+  <strong>nexStayIn</strong> — one identity, every stay.
 </p>

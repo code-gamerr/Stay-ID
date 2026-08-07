@@ -1,4 +1,4 @@
-# StayID on Azure App Service
+# nexStayIn on Azure App Service
 
 Deploy to a **new** App Service — do not reuse MedMX Labs resources.
 
@@ -29,7 +29,7 @@ az webapp create -g stayid-prod-rg -p stayid-plan -n stayid-api-prod --runtime "
 
 Copy `azure/app-settings.template.env` into the Azure Portal → App Service → **Configuration**.
 
-Set `DATABASE_URL`, secrets, and `APP_PUBLIC_URL` to your StayID hostname.
+Set `DATABASE_URL`, secrets, and `APP_PUBLIC_URL` to your nexStayIn hostname.
 
 ## 4. Deploy zip
 

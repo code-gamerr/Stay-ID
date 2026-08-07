@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { BrandLogo } from '../../components/brand/BrandLockup';
 
 type LegalPageProps = {
   title: string;
@@ -11,11 +12,11 @@ function LegalShell({ title, updated, children }: LegalPageProps) {
     <div className="landing-page min-h-screen bg-[#0c0c0c] font-landing text-stone-300 antialiased">
       <header className="border-b border-white/10">
         <div className="landing-shell flex h-16 items-center justify-between">
-          <Link to="/" className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-violet-600 to-orange-500 text-sm font-bold text-white">
-              S
-            </div>
-            <span className="font-landing-display font-bold text-white">StayID</span>
+          <Link to="/" className="flex min-w-0 items-center gap-3" aria-label="nexStayIn home">
+            <BrandLogo className="h-10 w-10 shrink-0 object-contain sm:h-11 sm:w-11" />
+            <span className="truncate font-landing-display text-lg font-bold tracking-tight text-white sm:text-xl">
+              nexStayIn
+            </span>
           </Link>
           <Link to="/" className="text-sm font-semibold text-stone-400 transition hover:text-white">
             Back to home
@@ -41,7 +42,7 @@ export function PrivacyPage() {
   return (
     <LegalShell title="Privacy Policy" updated="August 2026">
       <p>
-        StayID (“we”, “us”) provides property operations software for PG and hostel owners. This
+        nexStayIn (“we”, “us”) provides property operations software for PG and hostel owners. This
         policy explains what information we collect and how we use it.
       </p>
       <h2 className="font-landing-display text-lg font-bold text-white">Information we collect</h2>
@@ -52,7 +53,7 @@ export function PrivacyPage() {
       </p>
       <h2 className="font-landing-display text-lg font-bold text-white">How we use it</h2>
       <p>
-        To operate StayID, process subscriptions, support check-ins and billing workflows, prevent
+        To operate nexStayIn, process subscriptions, support check-ins and billing workflows, prevent
         fraud/abuse, and improve reliability. We do not sell your personal data.
       </p>
       <h2 className="font-landing-display text-lg font-bold text-white">Sharing</h2>
@@ -77,12 +78,12 @@ export function TermsPage() {
   return (
     <LegalShell title="Terms of Service" updated="August 2026">
       <p>
-        By creating a StayID account or using the platform, you agree to these terms. If you use
-        StayID on behalf of a business, you represent that you can bind that business.
+        By creating a nexStayIn account or using the platform, you agree to these terms. If you use
+        nexStayIn on behalf of a business, you represent that you can bind that business.
       </p>
       <h2 className="font-landing-display text-lg font-bold text-white">The service</h2>
       <p>
-        StayID provides software for identity-assisted check-in, occupancy, payments operations, and
+        nexStayIn provides software for identity-assisted check-in, occupancy, payments operations, and
         related property workflows. Features may change as we improve the product.
       </p>
       <h2 className="font-landing-display text-lg font-bold text-white">Accounts & billing</h2>
@@ -92,7 +93,7 @@ export function TermsPage() {
       </p>
       <h2 className="font-landing-display text-lg font-bold text-white">Acceptable use</h2>
       <p>
-        Do not misuse StayID, attempt unauthorized access, or process data in ways that violate
+        Do not misuse nexStayIn, attempt unauthorized access, or process data in ways that violate
         applicable law. We may suspend accounts that put the platform or other customers at risk.
       </p>
       <h2 className="font-landing-display text-lg font-bold text-white">Contact</h2>

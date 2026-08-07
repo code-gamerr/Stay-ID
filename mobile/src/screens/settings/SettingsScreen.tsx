@@ -106,7 +106,7 @@ export function SettingsScreen() {
         await appDialog.alert({
           title: 'Biometric unlock on',
           message:
-            'StayID will ask for Face ID / fingerprint when you open or return to the app.',
+            'nexStayIn will ask for Face ID / fingerprint when you open or return to the app.',
           icon: 'checkmark-circle-outline',
           iconTone: 'success',
         });
@@ -194,14 +194,8 @@ export function SettingsScreen() {
     }
   };
 
-  const toggleDark = async (value: boolean) => {
+  const toggleDark = (value: boolean) => {
     setDarkMode(value);
-    await appDialog.alert({
-      title: value ? 'Dark mode on' : 'Dark mode off',
-      message: value ? 'Theme switched to dark.' : 'Theme switched to light.',
-      icon: 'moon-outline',
-      iconTone: 'brand',
-    });
   };
 
   const openChangePin = () => {
@@ -297,7 +291,7 @@ export function SettingsScreen() {
 
         {showLinked ? (
           <Card style={styles.panel}>
-            <Text variant="label">Linked to StayID</Text>
+            <Text variant="label">Linked to nexStayIn</Text>
             <View style={[styles.linkedRow, { borderColor: colors.line }]}>
               <View style={[styles.linkedIcon, { backgroundColor: colors.brandSoft }]}>
                 <Ionicons name="call-outline" size={18} color={colors.brand} />
@@ -372,7 +366,7 @@ export function SettingsScreen() {
               void appDialog.alert({
                 title: 'Terms & Conditions',
                 message:
-                  'By using StayID you agree to use the app for legitimate PG stay management and keep your login PIN confidential.',
+                  'By using nexStayIn you agree to use the app for legitimate PG stay management and keep your login PIN confidential.',
                 icon: 'document-text-outline',
                 iconTone: 'brand',
               })
@@ -386,7 +380,7 @@ export function SettingsScreen() {
               void appDialog.alert({
                 title: 'Privacy Policy',
                 message:
-                  'StayID stores your stay, payment, and identity details securely for your PG operator. Contact your PG owner to update or delete personal data.',
+                  'nexStayIn stores your stay, payment, and identity details securely for your PG operator. Contact your PG owner to update or delete personal data.',
                 icon: 'shield-checkmark-outline',
                 iconTone: 'brand',
               })

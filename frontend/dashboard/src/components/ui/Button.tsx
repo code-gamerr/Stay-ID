@@ -6,7 +6,7 @@ type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'outline';
 const variants: Record<Variant, string> = {
   primary:
     'bg-gradient-to-r from-brand to-teal-500 text-white shadow-md shadow-brand/25 hover:shadow-lg hover:shadow-brand/30 hover:scale-[1.02] active:scale-[0.98] btn-shine',
-  secondary: 'border border-line bg-white text-ink hover:bg-paper hover:border-brand/30',
+  secondary: 'border border-line bg-surface text-ink hover:bg-paper hover:border-brand/30',
   outline: 'border-2 border-brand/30 bg-transparent text-brand hover:bg-brand-soft',
   ghost: 'text-ink-muted hover:bg-paper hover:text-ink',
   danger: 'bg-gradient-to-r from-rust to-rose-600 text-white shadow-md shadow-rust/20',

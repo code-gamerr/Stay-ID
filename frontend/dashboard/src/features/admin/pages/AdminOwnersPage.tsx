@@ -73,7 +73,7 @@ export function AdminOwnersPage() {
   async function copyCreds() {
     if (!createdCreds) return;
     await navigator.clipboard.writeText(
-      `StayID login\nEmail: ${createdCreds.email}\nPassword: ${createdCreds.password}\nURL: ${window.location.origin}/login?intent=owner`,
+      `nexStayIn login\nEmail: ${createdCreds.email}\nPassword: ${createdCreds.password}\nURL: ${window.location.origin}/login?intent=owner`,
     );
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);

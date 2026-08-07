@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { StyleSheet, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { StyleSheet, Switch, View } from 'react-native';
 import { Button, Card, Input, Screen, ScreenHeader, Text } from '../../components/ui';
-import { spacing } from '../../theme';
+import { radius, spacing } from '../../theme';
 import { useThemeColors } from '../../theme/ThemeProvider';
 import { getApiErrorMessage } from '../../lib/api';
 import { appDialog } from '../../store/overlay';
+import { usePrefsStore } from '../../store/prefs';
 import { useSessionStore } from '../../store/session';
 import {
   fetchOwnerProfile,
@@ -16,6 +18,8 @@ import {
 export function OwnerSettingsScreen() {
   const colors = useThemeColors();
   const isSubOwner = useSessionStore((s) => s.isSubOwner);
+  const darkMode = usePrefsStore((s) => s.darkMode);
+  const setDarkMode = usePrefsStore((s) => s.setDarkMode);
   const qc = useQueryClient();
   const profile = useQuery({
     queryKey: ['owner-profile'],
@@ -58,12 +62,16 @@ export function OwnerSettingsScreen() {
     onSuccess: () => {
       setPin('');
       setConfirmPin('');
+      useSessionStore.setState({ ownerPinSet: true });
       appDialog.toast('Owner PIN updated', 'success');
     },
     onError: (err) =>
       void appDialog.alert({
         title: 'PIN failed',
-        message: getApiErrorMessage(err, 'Use a 4-digit PIN and match confirm.'),
+        message: getApiErrorMessage(
+          err,
+          'Use a 6-digit PIN (avoid repeats/sequences like 123456) and match confirm.',
+        ),
         icon: 'alert-circle-outline',
         iconTone: 'danger',
       }),
@@ -73,13 +81,36 @@ export function OwnerSettingsScreen() {
     <Screen scroll refreshing={profile.isRefetching} onRefresh={() => profile.refetch()}>
       <ScreenHeader
         title="Profile & settings"
-        subtitle="Business details and owner PIN — mirrored from web Account."
+        subtitle="Appearance, business details, and owner PIN."
       />
+
+      <Card bordered>
+        <View style={styles.themeRow}>
+          <View style={[styles.themeIcon, { backgroundColor: colors.brandSoft }]}>
+            <Ionicons name={darkMode ? 'moon' : 'sunny-outline'} size={18} color={colors.brand} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text variant="body" color={colors.ink}>
+              Dark mode
+            </Text>
+            <Text variant="caption" color={colors.inkMuted}>
+              Soft dark teal for easier night use
+            </Text>
+          </View>
+          <Switch
+            value={darkMode}
+            onValueChange={setDarkMode}
+            trackColor={{ true: colors.brand, false: colors.line }}
+            thumbColor="#FFFFFF"
+          />
+        </View>
+      </Card>
 
       {isSubOwner ? (
         <Card bordered>
           <Text variant="bodyMuted" color={colors.inkMuted}>
-            Sub-owner accounts use the primary owner’s business profile. Ask them to change settings on web.
+            Sub-owner accounts use the primary owner’s business profile. Ask them to change
+            settings on web.
           </Text>
         </Card>
       ) : (
@@ -97,7 +128,8 @@ export function OwnerSettingsScreen() {
                 onChangeText={setSupportPhone}
               />
               <Text variant="caption" color={colors.inkMuted}>
-                {profile.data?.email ?? '—'} · {profile.data?.is_verified ? 'Verified owner' : 'Pending verification'}
+                {profile.data?.email ?? '—'} ·{' '}
+                {profile.data?.is_verified ? 'Verified owner' : 'Pending verification'}
               </Text>
               <Button
                 title="Save profile"
@@ -112,28 +144,31 @@ export function OwnerSettingsScreen() {
               Owner PIN
             </Text>
             <View style={styles.form}>
+              <Text variant="caption" color={colors.inkMuted}>
+                6 digits — avoid repeats and sequences (e.g. 000000 or 123456).
+              </Text>
               <Input
-                label="New 4-digit PIN"
+                label="New 6-digit PIN"
                 keyboardType="number-pad"
                 secureTextEntry
                 value={pin}
-                onChangeText={(t) => setPin(t.replace(/\D/g, '').slice(0, 4))}
-                maxLength={4}
+                onChangeText={(t) => setPin(t.replace(/\D/g, '').slice(0, 6))}
+                maxLength={6}
               />
               <Input
                 label="Confirm PIN"
                 keyboardType="number-pad"
                 secureTextEntry
                 value={confirmPin}
-                onChangeText={(t) => setConfirmPin(t.replace(/\D/g, '').slice(0, 4))}
-                maxLength={4}
+                onChangeText={(t) => setConfirmPin(t.replace(/\D/g, '').slice(0, 6))}
+                maxLength={6}
               />
               <Button
                 title="Update PIN"
                 variant="secondary"
                 onPress={() => savePin.mutate()}
                 loading={savePin.isPending}
-                disabled={pin.length !== 4 || confirmPin.length !== 4}
+                disabled={pin.length !== 6 || confirmPin.length !== 6 || pin !== confirmPin}
               />
             </View>
           </Card>
@@ -145,4 +180,16 @@ export function OwnerSettingsScreen() {
 
 const styles = StyleSheet.create({
   form: { gap: spacing.md },
+  themeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+  },
+  themeIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 });

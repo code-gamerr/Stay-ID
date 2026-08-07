@@ -1,5 +1,5 @@
 /**
- * API base URL for the StayID backend (same backend hosted on Azure).
+ * API base URL for the nexStayIn backend (same backend hosted on Azure).
  *
  * Set it via an env var when starting Expo, e.g.:
  *   EXPO_PUBLIC_API_URL=https://your-stayid-app.azurewebsites.net/api/v1
@@ -13,3 +13,8 @@ export const API_BASE_URL = (process.env.EXPO_PUBLIC_API_URL ?? DEFAULT_API_URL)
 
 /** True once a real (non-placeholder) API URL has been configured. */
 export const IS_API_CONFIGURED = !API_BASE_URL.includes('YOUR-STAYID-APP');
+
+/** Public marketing/legal pages hosted with the platform SPA. */
+const PUBLIC_WEB_ORIGIN = API_BASE_URL.replace(/\/api\/v1\/?$/, '') || 'https://stayid-platform-api.azurewebsites.net';
+export const TERMS_URL = `${PUBLIC_WEB_ORIGIN}/terms`;
+export const PRIVACY_URL = `${PUBLIC_WEB_ORIGIN}/privacy`;

@@ -1,6 +1,6 @@
 # Google Sheets — contact sales & signups
 
-StayID appends rows to a Google Sheet when:
+nexStayIn appends rows to a Google Sheet when:
 
 - Someone submits **Contact sales** (Enterprise)
 - An owner **starts signup**, **pays**, or is **provisioned**

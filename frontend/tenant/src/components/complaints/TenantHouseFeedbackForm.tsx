@@ -93,7 +93,7 @@ export function TenantHouseFeedbackForm({
       </div>
       <textarea
         className="min-h-24 w-full rounded-xl border border-line px-3 py-3 text-sm outline-none focus:border-brand"
-        placeholder="How was the issue handled? This goes to StayID admin for PG quality monitoring."
+        placeholder="How was the issue handled? This goes to nexStayIn admin for PG quality monitoring."
         value={comments}
         onChange={(e) => setComments(e.target.value)}
         disabled={disabled}

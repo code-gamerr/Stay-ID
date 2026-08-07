@@ -1,4 +1,4 @@
-# StayID Database Relationships
+# nexStayIn Database Relationships
 
 ## Identity
 

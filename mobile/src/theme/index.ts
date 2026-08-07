@@ -1,41 +1,41 @@
-/** StayID mobile design tokens — forest green tenant kit (Airbnb/Wallet-grade). */
+/** nexStayIn mobile design tokens — aligned with dashboard teal. */
 export const colors = {
-  brand: '#0F5C4D',
-  brandDark: '#0C4C3F',
-  brandSoft: '#E6F2EF',
-  brandSofter: '#F0F7F5',
-  gradientStart: '#0F5C4D',
-  gradientEnd: '#147A66',
+  brand: '#0D9488',
+  brandDark: '#0F766E',
+  brandSoft: '#F0FDFA',
+  brandSofter: '#F7FFFD',
+  gradientStart: '#0D9488',
+  gradientEnd: '#14B8A6',
 
   bg: '#F6F7F9',
   card: '#FFFFFF',
   surfaceRaised: '#EEF0F3',
 
-  ink: '#111827',
-  inkMuted: '#6B7280',
-  inkFaint: '#9CA3AF',
+  ink: '#0F172A',
+  inkMuted: '#64748B',
+  inkFaint: '#94A3B8',
 
-  line: '#E5E7EB',
-  lineSoft: '#ECECEC',
+  line: '#E2E8F0',
+  lineSoft: '#EEF2F6',
 
-  success: '#1E8E5A',
-  successSoft: '#E8F6EF',
-  warn: '#F59E0B',
-  warnSoft: '#FEF6E7',
-  danger: '#D64545',
-  dangerSoft: '#FBECEC',
+  success: '#059669',
+  successSoft: '#ECFDF5',
+  warn: '#EA580C',
+  warnSoft: '#FFF7ED',
+  danger: '#E11D48',
+  dangerSoft: '#FFF1F2',
   info: '#2563EB',
-  infoSoft: '#EAF1FE',
+  infoSoft: '#EFF6FF',
 
   white: '#FFFFFF',
-  overlay: 'rgba(17, 24, 39, 0.45)',
+  overlay: 'rgba(15, 23, 42, 0.45)',
   notificationDot: '#EF4444',
-  qrBg: '#F9FAFB',
+  qrBg: '#F8FAFC',
 } as const;
 
 export const gradients = {
   brand: [colors.gradientStart, colors.gradientEnd] as [string, string],
-  brandDiagonal: ['#0F5C4D', '#12705E', '#168A74'] as [string, string, string],
+  brandDiagonal: ['#0F766E', '#0D9488', '#14B8A6'] as [string, string, string],
 };
 
 /** 8dp grid (+ 4dp micro) */
@@ -96,21 +96,21 @@ export const fontWeight = {
 
 export const shadow = {
   card: {
-    shadowColor: '#111827',
+    shadowColor: '#0F172A',
     shadowOpacity: 0.08,
     shadowRadius: 18,
     shadowOffset: { width: 0, height: 4 },
     elevation: 3,
   },
   soft: {
-    shadowColor: '#111827',
+    shadowColor: '#0F172A',
     shadowOpacity: 0.06,
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 3 },
     elevation: 2,
   },
   float: {
-    shadowColor: '#111827',
+    shadowColor: '#0F172A',
     shadowOpacity: 0.1,
     shadowRadius: 20,
     shadowOffset: { width: 0, height: 8 },
@@ -125,12 +125,12 @@ export const shadow = {
   },
 } as const;
 
-/** Soft green atmosphere for auth / hero surfaces — no neon blobs */
+/** Soft teal atmosphere for auth / hero surfaces */
 export const mesh = {
-  light: ['rgba(15,92,77,0.14)', 'rgba(15,92,77,0.06)', 'rgba(246,247,249,0)'] as const,
-  dark: ['rgba(42,155,130,0.18)', 'rgba(42,155,130,0.08)', 'rgba(18,20,22,0)'] as const,
-  auth: ['#0F5C4D', '#12705E', '#168A74'] as const,
-  authDark: ['#0A3D34', '#0F5C4D', '#12705E'] as const,
+  light: ['rgba(13,148,136,0.14)', 'rgba(13,148,136,0.06)', 'rgba(246,247,249,0)'] as const,
+  dark: ['rgba(45,212,191,0.16)', 'rgba(45,212,191,0.06)', 'rgba(15,23,24,0)'] as const,
+  auth: ['#0F766E', '#0D9488', '#14B8A6'] as const,
+  authDark: ['#122022', '#152526', '#0E1819'] as const,
 };
 
 export const theme = {

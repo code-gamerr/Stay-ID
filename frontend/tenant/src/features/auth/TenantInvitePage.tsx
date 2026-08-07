@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { acceptTenantInvite } from '../../api/queries';
+import { BrandLockup } from '../../components/brand/BrandLockup';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { getApiErrorMessage } from '../../lib/api';
@@ -49,7 +50,13 @@ export function TenantInvitePage() {
     <div className="flex min-h-dvh items-center justify-center bg-brand-soft px-4 py-8">
       <div className="w-full max-w-sm space-y-4">
         <div className="text-center">
-          <h1 className="font-display text-2xl font-bold text-ink">Welcome to StayID</h1>
+          <div className="mb-4 flex justify-center">
+            <BrandLockup
+              logoClassName="h-12 w-12 object-contain"
+              wordmarkClassName="h-7 w-auto max-w-[10rem] object-contain object-left"
+            />
+          </div>
+          <h1 className="font-display text-2xl font-bold text-ink">Welcome to nexStayIn</h1>
           <p className="mt-1 text-sm text-ink-muted">Set a 4-digit PIN to access your tenant app.</p>
         </div>
         <Card className="space-y-3">

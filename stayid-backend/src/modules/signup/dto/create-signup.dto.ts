@@ -1,5 +1,5 @@
 import { SignupBillingCycle, SignupPlan } from '@prisma/client';
-import { IsEmail, IsEnum, IsOptional, IsString, Matches, MinLength } from 'class-validator';
+import { Equals, IsBoolean, IsEmail, IsEnum, IsOptional, IsString, Matches, MinLength } from 'class-validator';
 
 export class CreateSignupDto {
   @IsEnum(SignupPlan)
@@ -22,4 +22,9 @@ export class CreateSignupDto {
   @IsOptional()
   @IsString()
   businessName?: string;
+
+  /** Must be true — owner confirmed Terms of Service and Privacy Policy. */
+  @IsBoolean()
+  @Equals(true, { message: 'You must accept the Terms of Service and Privacy Policy to register' })
+  acceptTermsAndPrivacy!: boolean;
 }

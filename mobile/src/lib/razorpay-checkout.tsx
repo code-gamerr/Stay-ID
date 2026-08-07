@@ -198,7 +198,7 @@ function RazorpayCheckoutModal({ options, onSuccess, onFailure, onClose }: Check
             startInLoadingState
             renderLoading={() => (
               <View style={styles.loader}>
-                <ActivityIndicator size="large" color={options.theme?.color || '#0F5C4D'} />
+                <ActivityIndicator size="large" color={options.theme?.color || '#0D9488'} />
               </View>
             )}
           />

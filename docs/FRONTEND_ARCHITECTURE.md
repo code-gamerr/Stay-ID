@@ -1,4 +1,4 @@
-# StayID Frontend Architecture
+# nexStayIn Frontend Architecture
 
 Dashboards only (owner + admin). Mobile tenant app is deferred.
 

@@ -229,7 +229,7 @@ export class SignupService {
         email: signup.email,
         contact,
       },
-      description: `StayID ${planLabel(signup.plan)} · ${signup.billingCycle === 'ANNUAL' ? 'Annual' : 'Monthly'}`,
+      description: `nexStayIn ${planLabel(signup.plan)} · ${signup.billingCycle === 'ANNUAL' ? 'Annual' : 'Monthly'}`,
     };
   }
 

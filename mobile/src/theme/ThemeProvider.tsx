@@ -4,34 +4,34 @@ import { colors as lightColors } from '../theme';
 
 type ColorTokens = { [K in keyof typeof lightColors]: string };
 
-/** Charcoal dark mode — never pure AMOLED black */
+/** Soft dark teal — aligned with owner web dashboard dark theme */
 const darkColors: ColorTokens = {
-  brand: '#3CB89A',
-  brandDark: '#2A9B82',
-  brandSoft: '#1A2E29',
+  brand: '#2DD4BF',
+  brandDark: '#5EEAD4',
+  brandSoft: 'rgba(45, 212, 191, 0.14)',
   brandSofter: '#152420',
-  gradientStart: '#3CB89A',
-  gradientEnd: '#2A9B82',
-  bg: '#121416',
-  card: '#1D1F23',
-  surfaceRaised: '#2A2D33',
-  ink: '#F8FAFC',
-  inkMuted: '#C8CED6',
-  inkFaint: '#9AA3AE',
-  line: '#3A3F47',
-  lineSoft: '#2A2E35',
+  gradientStart: '#2DD4BF',
+  gradientEnd: '#14B8A6',
+  bg: '#0F1718',
+  card: '#162022',
+  surfaceRaised: '#1C2A2C',
+  ink: '#E7EEF0',
+  inkMuted: '#94A3B8',
+  inkFaint: '#64748B',
+  line: '#2A3A3C',
+  lineSoft: '#1E2C2E',
   success: '#34D399',
   successSoft: '#143024',
-  warn: '#FBBF24',
+  warn: '#FB923C',
   warnSoft: '#3A2E14',
-  danger: '#F07171',
+  danger: '#FB7185',
   dangerSoft: '#3A1819',
   info: '#60A5FA',
   infoSoft: '#16233F',
   white: '#FFFFFF',
   overlay: 'rgba(0, 0, 0, 0.55)',
   notificationDot: '#EF4444',
-  qrBg: '#25282D',
+  qrBg: '#1C2A2C',
 };
 
 type ThemeContextValue = {

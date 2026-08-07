@@ -3,6 +3,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Linking, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Avatar, Badge, Card, Screen, Text } from '../../components/ui';
+import { BrandMark } from '../../components/BrandMark';
 import { FadeInUp, PressableScale, Stagger } from '../../components/motion';
 import { radius, spacing } from '../../theme';
 import { useThemeColors } from '../../theme/ThemeProvider';
@@ -101,13 +102,13 @@ export function OwnerMoreScreen() {
         {
           label: 'Support',
           icon: 'help-buoy-outline',
-          description: 'Call StayID help',
+          description: 'Call nexStayIn help',
           onPress: () =>
             p?.support_phone
               ? Linking.openURL(`tel:${p.support_phone}`).catch(() => undefined)
               : void appDialog.alert({
                   title: 'Support',
-                  message: 'Reach StayID support from the web dashboard.',
+                  message: 'Reach nexStayIn support from the web dashboard.',
                   icon: 'help-buoy-outline',
                   iconTone: 'brand',
                 }),
@@ -130,7 +131,8 @@ export function OwnerMoreScreen() {
       }}
     >
       <FadeInUp>
-        <Text variant="display" color={colors.ink}>
+        <BrandMark size={36} />
+        <Text variant="display" color={colors.ink} style={{ marginTop: spacing.md }}>
           More
         </Text>
         <Text variant="bodyMuted" color={colors.inkMuted}>

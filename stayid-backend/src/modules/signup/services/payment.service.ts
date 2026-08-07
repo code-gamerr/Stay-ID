@@ -115,7 +115,7 @@ export class PaymentService implements OnModuleInit {
     try {
       const qr = await this.getClient().qrCode.create({
         type: 'upi_qr',
-        name: params.description.slice(0, 50) || 'StayID Check-in',
+        name: params.description.slice(0, 50) || 'nexStayIn Check-in',
         usage: 'single_use',
         fixed_amount: true,
         payment_amount: params.amountPaise,

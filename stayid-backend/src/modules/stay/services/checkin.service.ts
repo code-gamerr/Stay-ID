@@ -218,7 +218,7 @@ export class CheckinService {
     try {
       qr = await this.payment.createUpiQr({
       amountPaise,
-      description: `StayID check-in · ${stay.stayId.slice(0, 8)}`,
+      description: `nexStayIn check-in · ${stay.stayId.slice(0, 8)}`,
         notes: {
           stayId: stay.stayId,
           userId: dto.userId,

@@ -9,13 +9,13 @@ import { fetchTenantMe } from '../../api/queries';
 const STEPS = [
   {
     icon: 'share-outline' as const,
-    title: 'Share your StayID',
-    body: 'Give your StayID number to your new PG owner so they can find your verified profile.',
+    title: 'Share your nexStayIn',
+    body: 'Give your nexStayIn number to your new PG owner so they can find your verified profile.',
   },
   {
     icon: 'person-add-outline' as const,
     title: 'Owner checks you in',
-    body: 'Your PG owner registers your room and check-in date on their StayID dashboard.',
+    body: 'Your PG owner registers your room and check-in date on their nexStayIn dashboard.',
   },
   {
     icon: 'checkmark-done-outline' as const,
@@ -26,18 +26,18 @@ const STEPS = [
 
 export function AddStayScreen() {
   const me = useQuery({ queryKey: ['tenant-me'], queryFn: fetchTenantMe });
-  const stayIdNo = `Stay ID ${(me.data?.identity_user_id || '000000').replace(/-/g, '').slice(-6).toUpperCase()}`;
+  const stayIdNo = `nexStayIn ${(me.data?.identity_user_id || '000000').replace(/-/g, '').slice(-6).toUpperCase()}`;
 
   const share = () =>
     Share.share({
-      message: `Add me to your PG on StayID. My StayID is ${stayIdNo} (${me.data?.profile.full_name ?? ''}).`,
+      message: `Add me to your PG on nexStayIn. My nexStayIn is ${stayIdNo} (${me.data?.profile.full_name ?? ''}).`,
     });
 
   return (
     <Screen scroll>
       <ScreenHeader title="Add a Stay" subtitle="Joining a new PG or hostel? Here's how." />
 
-      <StayIdCard stayId={stayIdNo} name={me.data?.profile.full_name} overline="Your StayID" />
+      <StayIdCard stayId={stayIdNo} name={me.data?.profile.full_name} overline="Your nexStayIn" />
 
       <Card padded={false}>
         {STEPS.map((s, i) => (
@@ -54,7 +54,7 @@ export function AddStayScreen() {
       </Card>
 
       <Button
-        title="Share my StayID"
+        title="Share my nexStayIn"
         onPress={share}
         leftIcon={<Ionicons name="share-social-outline" size={18} color={colors.white} />}
       />

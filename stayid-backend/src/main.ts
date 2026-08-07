@@ -14,7 +14,7 @@ async function bootstrap() {
       ? `http://localhost:${port}/api/v1/health`
       : `http://localhost:${port}/api/docs`;
   // eslint-disable-next-line no-console
-  console.log(`StayID API ${docs}`);
+  console.log(`nexStayIn API ${docs}`);
 }
 
 bootstrap();

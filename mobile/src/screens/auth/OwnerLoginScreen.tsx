@@ -3,7 +3,9 @@ import { Ionicons } from '@expo/vector-icons';
 import {
   Keyboard,
   KeyboardAvoidingView,
+  Linking,
   Platform,
+  Pressable,
   ScrollView,
   StyleSheet,
   View,
@@ -13,10 +15,11 @@ import { BrandMark } from '../../components/BrandMark';
 import { Button, Card, Input, Text } from '../../components/ui';
 import { FadeInUp, PressableScale } from '../../components/motion';
 import { MeshBackground } from '../../components/motion/MeshBackground';
-import { spacing } from '../../theme';
+import { radius, spacing } from '../../theme';
 import { useThemeColors } from '../../theme/ThemeProvider';
-import { IS_API_CONFIGURED } from '../../lib/config';
+import { IS_API_CONFIGURED, PRIVACY_URL, TERMS_URL } from '../../lib/config';
 import { getApiErrorMessage } from '../../lib/api';
+import { usePrefsStore } from '../../store/prefs';
 import { useSessionStore } from '../../store/session';
 import { ownerLogin, ownerPinLogin, type OwnerAuthResponse } from '../../api/owner';
 
@@ -28,19 +31,32 @@ export function OwnerLoginScreen() {
   const setOwnerSession = useSessionStore((s) => s.setOwnerSession);
   const savedEmail = useSessionStore((s) => s.email);
   const ownerPinSet = useSessionStore((s) => s.ownerPinSet);
+  const ownerLegalAccepted = usePrefsStore((s) => s.ownerLegalAccepted);
+  const setOwnerLegalAccepted = usePrefsStore((s) => s.setOwnerLegalAccepted);
 
   const [mode, setMode] = useState<'password' | 'pin'>(savedEmail && ownerPinSet ? 'pin' : 'password');
   const [email, setEmail] = useState(savedEmail ?? '');
   const [password, setPassword] = useState('');
   const [pin, setPin] = useState('');
+  const [acceptedLegal, setAcceptedLegal] = useState(ownerLegalAccepted);
   const [error, setError] = useState<string>();
   const [loading, setLoading] = useState(false);
+
+  /** First-time / password sign-in must confirm legal docs once per device. */
+  const needsLegalConfirm = mode === 'password' && !ownerLegalAccepted;
+
+  const openLegal = (url: string) => {
+    void Linking.openURL(url).catch(() => undefined);
+  };
 
   const finishLogin = (data: OwnerAuthResponse) => {
     const roles = data.roles ?? [];
     if (!roles.includes('OWNER') && !roles.includes('SUB_OWNER')) {
       setError('This account is not registered as a PG owner.');
       return;
+    }
+    if (needsLegalConfirm || acceptedLegal) {
+      setOwnerLegalAccepted(true);
     }
     setOwnerSession({
       accessToken: data.accessToken,
@@ -58,6 +74,10 @@ export function OwnerLoginScreen() {
 
   const onPasswordLogin = async () => {
     setError(undefined);
+    if (needsLegalConfirm && !acceptedLegal) {
+      setError('Please accept the Terms of Service and Privacy Policy to continue.');
+      return;
+    }
     Keyboard.dismiss();
     setLoading(true);
     try {
@@ -86,7 +106,11 @@ export function OwnerLoginScreen() {
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.bg }]}>
       <MeshBackground variant="soft" />
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        <ScrollView
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
           <FadeInUp>
             <BrandMark size={46} />
           </FadeInUp>
@@ -117,89 +141,142 @@ export function OwnerLoginScreen() {
           ) : null}
 
           <FadeInUp delay={110}>
-          <Card>
-            <View style={styles.form}>
-              <Input
-                label="Email"
-                placeholder="owner@example.com"
-                keyboardType="email-address"
-                autoCapitalize="none"
-                value={email}
-                onChangeText={setEmail}
-                leftIcon={<Ionicons name="mail-outline" size={18} color={colors.inkFaint} />}
-              />
-              {mode === 'password' ? (
+            <Card>
+              <View style={styles.form}>
                 <Input
-                  label="Password"
-                  placeholder="Your password"
-                  secureTextEntry
-                  showPasswordToggle
-                  textContentType="password"
+                  label="Email"
+                  placeholder="owner@example.com"
+                  keyboardType="email-address"
                   autoCapitalize="none"
-                  autoComplete="password"
-                  value={password}
-                  onChangeText={setPassword}
-                  leftIcon={<Ionicons name="lock-closed-outline" size={18} color={colors.inkFaint} />}
+                  value={email}
+                  onChangeText={setEmail}
+                  leftIcon={<Ionicons name="mail-outline" size={18} color={colors.inkFaint} />}
                 />
-              ) : (
-                <Input
-                  label="PIN"
-                  placeholder="Your 4–6 digit PIN"
-                  secureTextEntry
-                  showPasswordToggle
-                  keyboardType="number-pad"
-                  maxLength={6}
-                  value={pin}
-                  onChangeText={(t) => setPin(t.replace(/\D/g, '').slice(0, 6))}
-                  leftIcon={<Ionicons name="keypad-outline" size={18} color={colors.inkFaint} />}
+                {mode === 'password' ? (
+                  <Input
+                    label="Password"
+                    placeholder="Your password"
+                    secureTextEntry
+                    showPasswordToggle
+                    textContentType="password"
+                    autoCapitalize="none"
+                    autoComplete="password"
+                    value={password}
+                    onChangeText={setPassword}
+                    leftIcon={<Ionicons name="lock-closed-outline" size={18} color={colors.inkFaint} />}
+                  />
+                ) : (
+                  <Input
+                    label="PIN"
+                    placeholder="6-digit PIN"
+                    secureTextEntry
+                    showPasswordToggle
+                    keyboardType="number-pad"
+                    maxLength={6}
+                    value={pin}
+                    onChangeText={(t) => setPin(t.replace(/\D/g, '').slice(0, 6))}
+                    leftIcon={<Ionicons name="keypad-outline" size={18} color={colors.inkFaint} />}
+                  />
+                )}
+
+                {needsLegalConfirm ? (
+                  <Pressable
+                    onPress={() => {
+                      setAcceptedLegal((v) => !v);
+                      setError(undefined);
+                    }}
+                    style={[
+                      styles.legalBox,
+                      {
+                        backgroundColor: colors.brandSofter,
+                        borderColor: acceptedLegal ? colors.brand : colors.line,
+                      },
+                    ]}
+                  >
+                    <View
+                      style={[
+                        styles.checkbox,
+                        {
+                          borderColor: acceptedLegal ? colors.brand : colors.inkFaint,
+                          backgroundColor: acceptedLegal ? colors.brand : 'transparent',
+                        },
+                      ]}
+                    >
+                      {acceptedLegal ? <Ionicons name="checkmark" size={14} color="#FFFFFF" /> : null}
+                    </View>
+                    <Text variant="caption" color={colors.ink} style={styles.legalCopy}>
+                      I agree to nexStayIn’s{' '}
+                      <Text
+                        variant="caption"
+                        color={colors.brand}
+                        onPress={() => openLegal(TERMS_URL)}
+                        style={styles.legalLink}
+                      >
+                        Terms of Service
+                      </Text>{' '}
+                      and{' '}
+                      <Text
+                        variant="caption"
+                        color={colors.brand}
+                        onPress={() => openLegal(PRIVACY_URL)}
+                        style={styles.legalLink}
+                      >
+                        Privacy Policy
+                      </Text>
+                      .
+                    </Text>
+                  </Pressable>
+                ) : null}
+
+                <Button
+                  title="Sign in"
+                  loading={loading}
+                  onPress={mode === 'password' ? onPasswordLogin : onPinLogin}
+                  disabled={
+                    mode === 'password'
+                      ? !email.includes('@') || password.length < 1 || (needsLegalConfirm && !acceptedLegal)
+                      : pin.length !== 6
+                  }
                 />
-              )}
 
-              <Button
-                title="Sign in"
-                loading={loading}
-                onPress={mode === 'password' ? onPasswordLogin : onPinLogin}
-                disabled={mode === 'password' ? !email.includes('@') || password.length < 1 : pin.length < 4}
-              />
+                {mode === 'password' ? (
+                  <PressableScale
+                    style={styles.linkRow}
+                    onPress={() => {
+                      setEmail(DEMO_OWNER_EMAIL);
+                      setPassword(DEMO_OWNER_PASSWORD);
+                      setError(undefined);
+                    }}
+                  >
+                    <Text variant="label" color={colors.brand}>
+                      Fill demo owner login
+                    </Text>
+                  </PressableScale>
+                ) : null}
 
-              {mode === 'password' ? (
-                <PressableScale
-                  style={styles.linkRow}
-                  onPress={() => {
-                    setEmail(DEMO_OWNER_EMAIL);
-                    setPassword(DEMO_OWNER_PASSWORD);
-                    setError(undefined);
-                  }}
-                >
-                  <Text variant="label" color={colors.brand}>
-                    Fill demo owner login
+                {ownerPinSet ? (
+                  <PressableScale
+                    style={styles.linkRow}
+                    onPress={() => setMode((m) => (m === 'password' ? 'pin' : 'password'))}
+                  >
+                    <Text variant="label" color={colors.brand}>
+                      {mode === 'password' ? 'Sign in with PIN instead' : 'Use password instead'}
+                    </Text>
+                  </PressableScale>
+                ) : null}
+
+                {error ? (
+                  <Text variant="caption" color={colors.danger}>
+                    {error}
                   </Text>
-                </PressableScale>
-              ) : null}
-
-              {ownerPinSet ? (
-                <PressableScale
-                  style={styles.linkRow}
-                  onPress={() => setMode((m) => (m === 'password' ? 'pin' : 'password'))}
-                >
-                  <Text variant="label" color={colors.brand}>
-                    {mode === 'password' ? 'Sign in with PIN instead' : 'Use password instead'}
-                  </Text>
-                </PressableScale>
-              ) : null}
-
-              {error ? (
-                <Text variant="caption" color={colors.danger}>
-                  {error}
-                </Text>
-              ) : null}
-            </View>
-          </Card>
+                ) : null}
+              </View>
+            </Card>
           </FadeInUp>
 
           <FadeInUp delay={180}>
             <Text variant="captionMuted" center style={styles.legal} color={colors.inkMuted}>
-              New operator? Subscribe from the StayID website to get your owner account.
+              New operator? Subscribe from the nexStayIn website to get your owner account.
             </Text>
           </FadeInUp>
         </ScrollView>
@@ -217,4 +294,23 @@ const styles = StyleSheet.create({
   form: { gap: spacing.lg },
   linkRow: { alignItems: 'center', paddingVertical: 2 },
   legal: { marginTop: spacing.sm, lineHeight: 17 },
+  legalBox: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.md,
+    borderWidth: 1,
+    borderRadius: radius.lg,
+    padding: spacing.md,
+  },
+  checkbox: {
+    width: 22,
+    height: 22,
+    borderRadius: 6,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 1,
+  },
+  legalCopy: { flex: 1, lineHeight: 18 },
+  legalLink: { textDecorationLine: 'underline', fontWeight: '600' },
 });

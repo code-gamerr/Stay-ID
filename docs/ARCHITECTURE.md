@@ -1,6 +1,6 @@
-# StayID System Architecture
+# nexStayIn System Architecture
 
-StayID v1 runs as a **modular monolith** (not microservices): `stayid-backend/` (NestJS + Prisma), one PostgreSQL database, logical schemas. Local dev: `npm run dev`.
+nexStayIn v1 runs as a **modular monolith** (not microservices): `stayid-backend/` (NestJS + Prisma), one PostgreSQL database, logical schemas. Local dev: `npm run dev`.
 
 **Full product vision and gap analysis:** [PRODUCT_ARCHITECTURE.md](./PRODUCT_ARCHITECTURE.md)
 

@@ -1,8 +1,9 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowRight, Shield } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import axios from 'axios';
+import { BrandLogo } from '../../components/brand/BrandLockup';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { api } from '../../lib/api';
@@ -77,7 +78,7 @@ export function AdminLoginPage() {
         transition={{ ease }}
       >
         <div className="mb-6 flex items-center gap-2 text-violet-300">
-          <Shield size={22} />
+          <BrandLogo className="h-8 w-8 object-contain" />
           <span className="text-sm font-bold uppercase tracking-wider">Platform console</span>
         </div>
         <h1 className="font-display text-2xl font-bold">Admin sign in</h1>

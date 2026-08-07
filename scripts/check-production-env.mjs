@@ -115,5 +115,5 @@ if (errors.length) {
   process.exit(1);
 }
 
-console.log('OK — production env passes StayID security checks.');
+console.log('OK — production env passes nexStayIn security checks.');
 console.log('Next: npm run package:azure  →  deploy to Azure  →  prisma db push + seed');

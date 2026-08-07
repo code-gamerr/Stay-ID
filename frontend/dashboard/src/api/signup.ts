@@ -33,6 +33,7 @@ export type CreateSignupBody = {
   phone: string;
   email: string;
   businessName?: string;
+  acceptTermsAndPrivacy: boolean;
 };
 
 export type PlatformPreview = {
@@ -96,6 +97,7 @@ export async function createOwnerSignup(body: CreateSignupBody) {
     phone: body.phone,
     email: body.email,
     businessName: body.businessName,
+    acceptTermsAndPrivacy: body.acceptTermsAndPrivacy,
   });
   return data;
 }
