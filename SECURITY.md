@@ -71,8 +71,14 @@ The following advisories have no immediate upstream fix available and are docume
      - GHSA-38f7-945m-qr2g: effect@3.21.0 AsyncLocalStorage context issue
      - GHSA-7589-6fvf-x4pw: effect@3.21.0 ReDoS in Schema.TemplateLiteral
    - **Reason**: Transitive through @prisma/config in Prisma 6.19.3 (latest stable 6.x)
-   - **Mitigation**: Using Prisma 6.19.3; upgrading to 7.x requires schema migration (breaking changes)
-   - **Tracking**: Will migrate to Prisma 7+ when resources allow for schema refactoring
+   - **Mitigation**: Using Prisma 6.19.3; upgrading to 7.x has breaking API changes
+   - **Prisma 7 Upgrade Blockers**:
+     - Transaction API changes: `tx.<model>` methods not available in new API
+     - Requires refactoring ~200 database access patterns across 15+ repository files
+     - Build fails with TS2339 errors on all transaction-based operations
+     - Would need comprehensive testing of all stay/booking/payment flows
+     - Risk too high for a security-focused PR; requires dedicated migration effort
+   - **Tracking**: Prisma 7 migration planned for separate PR with full regression testing
    - **Impact**: Backend build/CLI tooling only; @prisma/config not used at runtime by application code
    - **Risk Assessment**: LOW - These dependencies are used during schema generation and migration, not in production request handling
 

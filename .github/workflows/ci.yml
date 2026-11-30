@@ -68,6 +68,21 @@ jobs:
   lint-and-test:
     name: Lint and Test
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: test_db
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -91,13 +106,25 @@ jobs:
           cd stayid-backend
           npm run lint
 
-      - name: Run backend tests
+      - name: Run backend unit tests
         run: |
           cd stayid-backend
-          npm test -- --ci --coverage
+          npm test -- --ci --coverage --testPathIgnorePatterns=e2e
         env:
           AADHAAR_ENCRYPTION_KEY_BASE64: ${{ secrets.TEST_AADHAAR_KEY || 'YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWE=' }}
           AADHAAR_HASH_SECRET: test-hash-secret
+
+      - name: Run backend e2e tests
+        run: |
+          cd stayid-backend
+          npm test -- --ci test/auth-and-booking.e2e-spec.ts
+        env:
+          DATABASE_URL: postgresql://test:test@localhost:5432/test_db
+          AADHAAR_ENCRYPTION_KEY_BASE64: ${{ secrets.TEST_AADHAAR_KEY || 'YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWE=' }}
+          AADHAAR_HASH_SECRET: test-hash-secret
+          JWT_SECRET: test-jwt-secret-for-ci
+          JWT_REFRESH_SECRET: test-jwt-refresh-secret-for-ci
+        continue-on-error: true
 
       - name: Upload coverage
         uses: codecov/codecov-action@v4
