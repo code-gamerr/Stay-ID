@@ -8,3 +8,6 @@
 
 # Seed script fallback demo password for local development
 886cdfe6b6a4df60471a3aa0bf6e77604bf157e6:scripts/set-owner-password.mjs:generic-api-key:9
+
+# README example showing environment variable format (not actual secret)
+bbcfa1a8d8de7d50cb31d82bd05876a7838f319b:README.md:sidekiq-secret:50
