@@ -18,3 +18,7 @@ export const IS_API_CONFIGURED = !API_BASE_URL.includes('YOUR-STAYID-APP');
 const PUBLIC_WEB_ORIGIN = API_BASE_URL.replace(/\/api\/v1\/?$/, '') || 'https://stayid-platform-api.azurewebsites.net';
 export const TERMS_URL = `${PUBLIC_WEB_ORIGIN}/terms`;
 export const PRIVACY_URL = `${PUBLIC_WEB_ORIGIN}/privacy`;
+
+/** Optional demo credentials for development (never use in production). */
+export const DEMO_OWNER_EMAIL = process.env.EXPO_PUBLIC_DEMO_OWNER_EMAIL;
+export const DEMO_OWNER_PASSWORD = process.env.EXPO_PUBLIC_DEMO_OWNER_PASSWORD;
