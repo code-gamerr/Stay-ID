@@ -117,7 +117,7 @@ jobs:
       - name: Setup test database
         run: |
           cd stayid-backend
-          npx prisma migrate deploy
+          npx prisma db push --skip-generate --accept-data-loss
         env:
           DATABASE_URL: postgresql://test:test@localhost:5432/test_db
 
