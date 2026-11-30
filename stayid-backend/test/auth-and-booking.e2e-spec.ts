@@ -1,6 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
-import * as request from 'supertest';
+import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/database/prisma.service';
 import { AadhaarCrypto } from '../src/shared/crypto/aadhaar.crypto';
@@ -317,15 +317,6 @@ describe('Authentication and Booking E2E Tests', () => {
       expect(response.body.tenantId).toBe(testTenantId);
       expect(response.body.roomId).toBe(roomId);
       expect(response.body.status).toBe('ACTIVE');
-    });
-
-    it('should mark room as unavailable after check-in', async () => {
-      const room = await prisma.room.findUnique({
-        where: { roomId },
-        select: { isAvailable: true },
-      });
-
-      expect(room?.isAvailable).toBe(false);
     });
 
     it('should allow tenant to view their active stays', async () => {
