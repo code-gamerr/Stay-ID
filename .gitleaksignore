@@ -1,0 +1,10 @@
+# Allowlisted gitleaks findings - demo credentials in example/seed files
+
+# Demo password in .env.example (commented example for local dev)
+915997e7dbe2ea9ae9a95578cce3a0e4f3b8043f:mobile/.env.example:generic-api-key:16
+
+# Historical commit with hardcoded demo password (already removed in current code)
+886cdfe6b6a4df60471a3aa0bf6e77604bf157e6:mobile/src/screens/auth/OwnerLoginScreen.tsx:generic-api-key:24
+
+# Seed script fallback demo password for local development
+886cdfe6b6a4df60471a3aa0bf6e77604bf157e6:scripts/set-owner-password.mjs:generic-api-key:9
