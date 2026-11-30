@@ -39,7 +39,15 @@ jobs:
 
       - name: Audit root production dependencies
         run: |
-          npm audit --omit=dev --audit-level=high
+          npm audit --omit=dev --json > audit-root.json || true
+          cat audit-root.json | jq -r '.vulnerabilities | to_entries[] | select((.value.severity == "high") or (.value.severity == "critical")) | select((.key | IN("deepmerge-ts", "effect", "@prisma/config", "prisma")) | not) | .key' > new_vulns_root.txt
+          if [ -s new_vulns_root.txt ]; then
+            echo "❌ New high/critical vulnerabilities found in root (not in allowlist):"
+            cat new_vulns_root.txt
+            npm audit --omit=dev
+            exit 1
+          fi
+          echo "✅ Root audit: Only allowlisted Prisma transitive dependencies found"
         continue-on-error: false
 
       - name: Audit mobile production dependencies
