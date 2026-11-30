@@ -26,17 +26,15 @@ jobs:
       - name: Audit backend production dependencies
         run: |
           cd stayid-backend
-          # Check for new high/critical vulnerabilities (allowlisting Prisma transitive deps)
           npm audit --omit=dev --json > audit.json || true
-          # Fail if there are high/critical vulnerabilities not in allowlist
-          cat audit.json | jq -r '.vulnerabilities | to_entries[] | select(.value.severity == "high" or .value.severity == "critical") | select(.key | IN("deepmerge-ts", "effect", "@prisma/config", "prisma") | not) | .key' > new_vulns.txt
+          cat audit.json | jq -r '.vulnerabilities | to_entries[] | select((.value.severity == "high") or (.value.severity == "critical")) | select((.key | IN("deepmerge-ts", "effect", "@prisma/config", "prisma")) | not) | .key' > new_vulns.txt
           if [ -s new_vulns.txt ]; then
-            echo "New high/critical vulnerabilities found:"
+            echo "❌ New high/critical vulnerabilities found (not in allowlist):"
             cat new_vulns.txt
             npm audit --omit=dev
             exit 1
           fi
-          echo "Only allowlisted Prisma dependencies found (prisma, @prisma/config, deepmerge-ts, effect)"
+          echo "✅ Backend audit: Only allowlisted Prisma transitive dependencies found"
         continue-on-error: false
 
       - name: Audit root production dependencies
