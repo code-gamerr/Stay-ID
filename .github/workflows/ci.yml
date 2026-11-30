@@ -133,7 +133,6 @@ jobs:
           AADHAAR_HASH_SECRET: test-hash-secret
           JWT_SECRET: test-jwt-secret-for-ci
           JWT_REFRESH_SECRET: test-jwt-refresh-secret-for-ci
-        continue-on-error: true
 
       - name: Upload coverage
         uses: codecov/codecov-action@v4
