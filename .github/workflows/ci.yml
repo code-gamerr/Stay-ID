@@ -109,15 +109,22 @@ jobs:
       - name: Run backend unit tests
         run: |
           cd stayid-backend
-          npm test -- --ci --coverage --testPathIgnorePatterns=e2e
+          npm test -- --ci --coverage
         env:
           AADHAAR_ENCRYPTION_KEY_BASE64: ${{ secrets.TEST_AADHAAR_KEY || 'YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWE=' }}
           AADHAAR_HASH_SECRET: test-hash-secret
 
+      - name: Setup test database
+        run: |
+          cd stayid-backend
+          npx prisma migrate deploy
+        env:
+          DATABASE_URL: postgresql://test:test@localhost:5432/test_db
+
       - name: Run backend e2e tests
         run: |
           cd stayid-backend
-          npm test -- --ci test/auth-and-booking.e2e-spec.ts
+          npx jest --config test/jest-e2e.json --ci
         env:
           DATABASE_URL: postgresql://test:test@localhost:5432/test_db
           AADHAAR_ENCRYPTION_KEY_BASE64: ${{ secrets.TEST_AADHAAR_KEY || 'YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWE=' }}
