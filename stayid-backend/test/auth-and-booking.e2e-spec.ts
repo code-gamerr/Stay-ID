@@ -69,7 +69,6 @@ describe('Authentication and Security E2E Tests', () => {
     // Create owner
     const owner = await prisma.owner.create({
       data: {
-        authUserId: ownerAuthUser.authUserId,
         fullName: 'Test Owner',
         phone: '+919876543210',
         businessName: 'Test PG',
@@ -114,8 +113,9 @@ describe('Authentication and Security E2E Tests', () => {
     const property = await prisma.property.create({
       data: {
         ownerId: owner.ownerId,
-        name: 'Test PG Property',
-        addressLine1: '123 Test Street',
+        propertyName: 'Test PG Property',
+        propertyType: 'PG',
+        address: '123 Test Street',
         city: 'Test City',
         state: 'Test State',
         pincode: '123456',
