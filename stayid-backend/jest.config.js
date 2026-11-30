@@ -9,6 +9,4 @@ module.exports = {
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/src/$1',
   },
-  // The suite is currently empty; don't fail CI/local runs until tests are added.
-  passWithNoTests: true,
 };

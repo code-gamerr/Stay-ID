@@ -1,488 +1,504 @@
-# nexStayIn
-
-**Centralized tenant identity, stay lifecycle, and trust infrastructure for PGs, hostels, and co-living operators.**
-
-nexStayIn gives property operators one place to register tenants (including Aadhaar-backed identity), manage rooms and occupancy, run check-in/check-out, track payments, and give platform admins visibility into fraud, verification, and signups. The product ships as a **monorepo**: a NestJS API, a React dashboard (marketing landing + owner + admin consoles), and PostgreSQL.
-
----
-
-## Table of contents
-
-- [Features](#features)
-- [Architecture](#architecture)
-- [Tech stack](#tech-stack)
-- [Repository structure](#repository-structure)
-- [Prerequisites](#prerequisites)
-- [Getting started](#getting-started)
-- [Environment variables](#environment-variables)
-- [Local URLs](#local-urls)
-- [Dev accounts](#dev-accounts)
-- [End-to-end workflows](#end-to-end-workflows)
-- [Owner self-serve signup](#owner-self-serve-signup)
-- [Scripts reference](#scripts-reference)
-- [API documentation](#api-documentation)
-- [Database](#database)
-- [Testing](#testing)
-- [Production deployment](#production-deployment)
-- [Documentation](#documentation)
-- [Security](#security)
-- [Troubleshooting](#troubleshooting)
-
----
-
-## Features
-
-### PG owner dashboard
-
-| Area | Capabilities |
-| --- | --- |
-| **Tenants** | Aadhaar search, manual registration, document upload, tenant profiles |
-| **Stays** | Check-in, check-out, pending check-ins, stay history |
-| **Property** | Properties, rooms, beds, occupancy, amenities |
-| **Money** | Rent payments, tokens & deposits, receipts |
-| **Operations** | Complaints, maintenance (UI + schema; APIs evolving) |
-| **Trust** | Fraud reports, reputation context on tenants |
-| **Account** | Profile, password, optional 4-digit PIN for faster re-login |
-
-### Platform admin console
-
-| Area | Capabilities |
-| --- | --- |
-| **Owners** | Create PG owner accounts and share credentials |
-| **Signups** | Monitor self-serve signups and sales leads |
-| **Trust & safety** | Fraud investigations, threat monitoring, verification queues |
-| **Platform** | Analytics, audit logs, database browser, moderation |
-
-### Public marketing site
-
-- Landing page with pricing, feature sections, and CTAs
-- Owner signup (Razorpay or mock payments in dev)
-- Contact sales lead capture (optional Google Sheets sync)
-
-### Core platform guarantees
-
-- **One Aadhaar → one tenant identity** (HMAC hash lookup; optional field encryption)
-- **Stay lifecycle** as the source of truth in `stay.stays`
-- **Role-based access**: platform admin vs PG owner; owner data scoped by `ownerId`
-- **JWT sessions** with refresh tokens and permission guards on protected routes
-
----
-
-## Architecture
-
-nexStayIn v1 is a **modular monolith** (not microservices): one API process, one PostgreSQL database, logical schemas per domain.
-
-```mermaid
-flowchart TB
-  subgraph Client
-    Web[React dashboard<br/>Vite · port 5173]
-  end
-
-  subgraph Backend
-    API[NestJS API<br/>port 3000]
-  end
-
-  subgraph Data
-    PG[(PostgreSQL)]
-    S3[(AWS S3<br/>optional)]
-    Redis[(Redis<br/>optional)]
-    MQ[(RabbitMQ<br/>optional)]
-  end
-
-  Web -->|REST /api/v1| API
-  API --> PG
-  API -.-> S3
-  API -.-> Redis
-  API -.-> MQ
-```
-
-| PostgreSQL schema | Responsibility | Status |
-| --- | --- | --- |
-| `identity` | Tenants, Aadhaar, verification, documents | Live |
-| `property` | Owners, properties, rooms, beds, amenities | Live |
-| `stay` | Stays, check-in/out, payments, deposits | Live |
-| `auth` | Users, roles, permissions, sessions, owner PIN | Live |
-| `threat` | Fraud reports, investigations | Partial |
-| `billing`, `operations`, `automation`, `communication`, `audit` | Extended platform modules | Schema + partial APIs |
-
-Details: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · [`docs/PRODUCT_ARCHITECTURE.md`](docs/PRODUCT_ARCHITECTURE.md)
-
----
-
-## Tech stack
-
-| Layer | Technology |
-| --- | --- |
-| **Frontend** | React 18, TypeScript, Vite 7, Tailwind CSS, TanStack Query, Zustand, React Router 6, Framer Motion |
-| **Backend** | NestJS 11, Prisma 6, Passport JWT, class-validator, Swagger |
-| **Database** | PostgreSQL 16+ (multi-schema) |
-| **Payments** | Razorpay (owner signup subscriptions) |
-| **Monorepo** | npm workspaces (`stayid-backend`, `frontend/dashboard`) |
-
-Local development does **not** require Docker. Redis and RabbitMQ are optional for future workers.
-
----
-
-## Repository structure
+# Gitleaks
 
 ```
-nexStayIn/
-├── .env                    # Single env file (gitignored) — see scripts/env.template
-├── package.json            # Root scripts: dev, setup, db:init
-├── scripts/                # env setup, Prisma helpers, Postgres bootstrap
-├── stayid-backend/         # NestJS API + Prisma schema
-│   ├── prisma/
-│   └── src/modules/        # auth, identity, property, stay, signup, admin, threat, …
-├── frontend/dashboard/     # React app (landing, owner, admin)
-│   └── src/features/
-├── mobile/                 # Expo React Native tenant app (separate from web workspaces)
-└── docs/                   # Architecture, production, integrations
+┌─○───┐
+│ │╲  │
+│ │ ○ │
+│ ○ ░ │
+└─░───┘
 ```
 
----
+[license]: ./LICENSE
+[badge-license]: https://img.shields.io/github/license/gitleaks/gitleaks.svg
+[go-docs-badge]: https://pkg.go.dev/badge/github.com/gitleaks/gitleaks/v8?status
+[go-docs]: https://pkg.go.dev/github.com/zricethezav/gitleaks/v8
+[badge-build]: https://github.com/gitleaks/gitleaks/actions/workflows/test.yml/badge.svg
+[build]: https://github.com/gitleaks/gitleaks/actions/workflows/test.yml
+[go-report-card-badge]: https://goreportcard.com/badge/github.com/gitleaks/gitleaks/v8
+[go-report-card]: https://goreportcard.com/report/github.com/gitleaks/gitleaks/v8
+[dockerhub]: https://hub.docker.com/r/zricethezav/gitleaks
+[dockerhub-badge]: https://img.shields.io/docker/pulls/zricethezav/gitleaks.svg
+[gitleaks-action]: https://github.com/gitleaks/gitleaks-action
+[gitleaks-badge]: https://img.shields.io/badge/protected%20by-gitleaks-blue
+[gitleaks-playground-badge]: https://img.shields.io/badge/gitleaks%20-playground-blue
+[gitleaks-playground]: https://gitleaks.io/playground
 
-## Prerequisites
 
-- **Node.js** 20 or newer
-- **npm** 9+ (comes with Node)
-- **PostgreSQL** 16+ running locally (Windows service, Homebrew, or Docker)
+[![Github Action Test][badge-build]][build]
+[![Docker Hub][dockerhub-badge]][dockerhub]
+[![Gitleaks Playground][gitleaks-playground-badge]][gitleaks-playground]
+[![Gitleaks Action][gitleaks-badge]][gitleaks-action]
+[![GoDoc][go-docs-badge]][go-docs]
+[![GoReportCard][go-report-card-badge]][go-report-card]
+[![License][badge-license]][license]
 
----
 
-## Getting started
+### Join our Discord! [![Discord](https://img.shields.io/discord/1102689410522284044.svg?label=&logo=discord&logoColor=ffffff&color=7389D8&labelColor=6A7EC2)](https://discord.gg/8Hzbrnkr7E)
 
-All commands run from the **repository root**.
+Gitleaks is a tool for **detecting** secrets like passwords, API keys, and tokens in git repos, files, and whatever else you wanna throw at it via `stdin`.
 
-### 1. Clone and install
+```
+➜  ~/code(master) gitleaks git -v
+
+    ○
+    │╲
+    │ ○
+    ○ ░
+    ░    gitleaks
+
+
+Finding:     "export BUNDLE_ENTERPRISE__CONTRIBSYS__COM=cafebabe:deadbeef",
+Secret:      cafebabe:deadbeef
+RuleID:      sidekiq-secret
+Entropy:     2.609850
+File:        cmd/generate/config/rules/sidekiq.go
+Line:        23
+Commit:      cd5226711335c68be1e720b318b7bc3135a30eb2
+Author:      John
+Email:       john@users.noreply.github.com
+Date:        2022-08-03T12:31:40Z
+Fingerprint: cd5226711335c68be1e720b318b7bc3135a30eb2:cmd/generate/config/rules/sidekiq.go:sidekiq-secret:23
+```
+
+## Getting Started
+
+Gitleaks can be installed using Homebrew, Docker, or Go. Gitleaks is also available in binary form for many popular platforms and OS types on the [releases page](https://github.com/gitleaks/gitleaks/releases). In addition, Gitleaks can be implemented as a pre-commit hook directly in your repo or as a GitHub action using [Gitleaks-Action](https://github.com/gitleaks/gitleaks-action).
+
+### Installing
 
 ```bash
-git clone <your-repo-url> nexStayIn
-cd nexStayIn
-npm install
+# MacOS
+brew install gitleaks
+
+# Docker (DockerHub)
+docker pull zricethezav/gitleaks:latest
+docker run -v ${path_to_host_folder_to_scan}:/path zricethezav/gitleaks:latest [COMMAND] [OPTIONS] [SOURCE_PATH]
+
+# Docker (ghcr.io)
+docker pull ghcr.io/gitleaks/gitleaks:latest
+docker run -v ${path_to_host_folder_to_scan}:/path ghcr.io/gitleaks/gitleaks:latest [COMMAND] [OPTIONS] [SOURCE_PATH]
+
+# From Source (make sure `go` is installed)
+git clone https://github.com/gitleaks/gitleaks.git
+cd gitleaks
+make build
 ```
 
-### 2. Environment file
+### GitHub Action
 
-Copy the template to a root `.env` (never commit this file):
+Check out the official [Gitleaks GitHub Action](https://github.com/gitleaks/gitleaks-action)
 
-```bash
-npm run env:setup
+```
+name: gitleaks
+on: [pull_request, push, workflow_dispatch]
+jobs:
+  scan:
+    name: gitleaks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_LICENSE: ${{ secrets.GITLEAKS_LICENSE}} # Only required for Organizations, not personal accounts.
 ```
 
-Edit `.env` — at minimum set `DATABASE_URL`, `JWT_SECRET`, and the `SEED_*` passwords you want for local logins. See [Environment variables](#environment-variables).
+### Pre-Commit
 
-### 3. PostgreSQL (one-time)
+1. Install pre-commit from https://pre-commit.com/#install
+2. Create a `.pre-commit-config.yaml` file at the root of your repository with the following content:
 
-**Windows (recommended):**
+   ```
+   repos:
+     - repo: https://github.com/gitleaks/gitleaks
+       rev: v8.24.2
+       hooks:
+         - id: gitleaks
+   ```
 
-```powershell
-npm run db:init
+   for a [native execution of GitLeaks](https://github.com/gitleaks/gitleaks/releases) or use the [`gitleaks-docker` pre-commit ID](https://github.com/gitleaks/gitleaks/blob/master/.pre-commit-hooks.yaml) for executing GitLeaks using the [official Docker images](#docker)
+
+3. Auto-update the config to the latest repos' versions by executing `pre-commit autoupdate`
+4. Install with `pre-commit install`
+5. Now you're all set!
+
+```
+➜ git commit -m "this commit contains a secret"
+Detect hardcoded secrets.................................................Failed
 ```
 
-Enter the **postgres** superuser password when prompted. This creates the `stayid` user and `stayid` database matching `scripts/env.template`.
+Note: to disable the gitleaks pre-commit hook you can prepend `SKIP=gitleaks` to the commit command
+and it will skip running gitleaks
 
-**macOS / Linux (manual):**
-
-```bash
-psql -U postgres -c "CREATE USER stayid WITH PASSWORD 'stayid';"
-psql -U postgres -c "CREATE DATABASE stayid OWNER stayid;"
+```
+➜ SKIP=gitleaks git commit -m "skip gitleaks check"
+Detect hardcoded secrets................................................Skipped
 ```
 
-If `db:init` fails with authentication errors, fix the postgres superuser password in pgAdmin or your OS Postgres config, then retry.
+## Usage
 
-### 4. Schema and seed (one-time)
+```
+Usage:
+  gitleaks [command]
 
-```bash
-npm run setup
+Available Commands:
+  completion  generate the autocompletion script for the specified shell
+  dir         scan directories or files for secrets
+  git         scan git repositories for secrets
+  help        Help about any command
+  stdin       detect secrets from stdin
+  version     display gitleaks version
+
+Flags:
+  -b, --baseline-path string          path to baseline with issues that can be ignored
+  -c, --config string                 config file path
+                                      order of precedence:
+                                      1. --config/-c
+                                      2. env var GITLEAKS_CONFIG
+                                      3. env var GITLEAKS_CONFIG_TOML with the file content
+                                      4. (target path)/.gitleaks.toml
+                                      If none of the four options are used, then gitleaks will use the default config
+      --enable-rule strings           only enable specific rules by id
+      --exit-code int                 exit code when leaks have been encountered (default 1)
+  -i, --gitleaks-ignore-path string   path to .gitleaksignore file or folder containing one (default ".")
+  -h, --help                          help for gitleaks
+      --ignore-gitleaks-allow         ignore gitleaks:allow comments
+  -l, --log-level string              log level (trace, debug, info, warn, error, fatal) (default "info")
+      --max-decode-depth int          allow recursive decoding up to this depth (default "0", no decoding is done)
+      --max-target-megabytes int      files larger than this will be skipped
+      --no-banner                     suppress banner
+      --no-color                      turn off color for verbose output
+      --redact uint[=100]             redact secrets from logs and stdout. To redact only parts of the secret just apply a percent value from 0..100. For example --redact=20 (default 100%)
+  -f, --report-format string          output format (json, csv, junit, sarif) (default "json")
+  -r, --report-path string            report file
+      --report-template string        template file used to generate the report (implies --report-format=template)
+  -v, --verbose                       show verbose output from scan
+      --version                       version for gitleaks
+
+Use "gitleaks [command] --help" for more information about a command.
 ```
 
-Runs Prisma `generate`, `db push`, and seeds platform admin + demo PG owner from `SEED_*` in `.env`.
+### Commands
 
-### 5. Start development servers
+⚠️ v8.19.0 introduced a change that deprecated `detect` and `protect`. Those commands are still available but
+are hidden in the `--help` menu. Take a look at this [gist](https://gist.github.com/zricethezav/b325bb93ebf41b9c0b0507acf12810d2) for easy command translations.
+If you find v8.19.0 broke an existing command (`detect`/`protect`), please open an issue.
 
-```bash
-npm run dev
+There are three scanning modes: `git`, `dir`, and `stdin`.
+
+#### Git
+The `git` command lets you scan local git repos. Under the hood, gitleaks uses the `git log -p` command to scan patches.
+You can configure the behavior of `git log -p` with the `log-opts` option.
+For example, if you wanted to run gitleaks on a range of commits you could use the following
+command: `gitleaks git -v --log-opts="--all commitA..commitB" path_to_repo`. See the [git log](https://git-scm.com/docs/git-log) documentation for more information.
+If there is no target specified as a positional argument, then gitleaks will attempt to scan the current working directory as a git repo.
+
+#### Dir
+The `dir` (aliases include `files`, `directory`) command lets you scan directories and files. Example: `gitleaks dir -v path_to_directory_or_file`.
+If there is no target specified as a positional argument, then gitleaks will scan the current working directory.
+
+#### Stdin
+You can also stream data to gitleaks with the `stdin` command. Example: `cat some_file | gitleaks -v stdin`
+
+### Creating a baseline
+
+When scanning large repositories or repositories with a long history, it can be convenient to use a baseline. When using a baseline,
+gitleaks will ignore any old findings that are present in the baseline. A baseline can be any gitleaks report. To create a gitleaks report, run gitleaks with the `--report-path` parameter.
+
+```
+gitleaks git --report-path gitleaks-report.json # This will save the report in a file called gitleaks-report.json
 ```
 
-Wait for:
+Once as baseline is created it can be applied when running the detect command again:
 
-- `nexStayIn API` on **http://localhost:3000**
-- Vite on **http://localhost:5173**
-
-**First-time checklist:** [`docs/NEXT_STEPS.md`](docs/NEXT_STEPS.md)
-
----
-
-## Environment variables
-
-There is **one** `.env` at the repo root. Both the API and the Vite dashboard read it (API via Nest `ConfigModule`, dashboard via `VITE_*` keys).
-
-| Variable | Purpose |
-| --- | --- |
-| `DATABASE_URL` | PostgreSQL connection string |
-| `PORT` | API port (default `3000`) |
-| `JWT_SECRET` | Access token signing (use a long random value in production) |
-| `JWT_EXPIRES_IN` | Access token TTL (e.g. `15m`) |
-| `CORS_ORIGIN` | Allowed dashboard origins (comma-separated) |
-| `AADHAAR_HASH_SECRET` | HMAC for Aadhaar lookup |
-| `AADHAAR_ENCRYPTION_KEY_BASE64` | Optional AES key for stored Aadhaar |
-| `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` | Bootstrap admin (run `npm run setup`) |
-| `SEED_OWNER_EMAIL` / `SEED_OWNER_PASSWORD` | Demo PG owner |
-| `VITE_API_URL` | Dashboard → API base (default `http://localhost:3000/api/v1`) |
-| `APP_PUBLIC_URL` | Public URL for signup credential links |
-| `SIGNUP_PAYMENT_MODE` | `razorpay` or `mock` |
-| `RAZORPAY_*` | Razorpay keys and webhook secret |
-| `SIGNUP_CREDENTIAL_SECRET` | Encrypts one-time passwords on credential delivery |
-| `GOOGLE_SHEETS_*` | Optional signup/sales webhook |
-
-Full template: [`scripts/env.template`](scripts/env.template)
-
-Integration guides:
-
-- Razorpay: [`docs/RAZORPAY_SETUP.md`](docs/RAZORPAY_SETUP.md)
-- Google Sheets: [`docs/GOOGLE_SHEETS_SETUP.md`](docs/GOOGLE_SHEETS_SETUP.md)
-
----
-
-## Local URLs
-
-| What | URL |
-| --- | --- |
-| Marketing / landing | http://localhost:5173/ |
-| Owner login | http://localhost:5173/login |
-| Owner signup | http://localhost:5173/signup?plan=growth |
-| Admin console (hidden from public nav) | http://localhost:5173/console/access |
-| Owner dashboard | http://localhost:5173/owner |
-| Admin dashboard | http://localhost:5173/admin |
-| API base | http://localhost:3000/api/v1 |
-| Swagger UI | http://localhost:3000/api/docs |
-| Health check | http://localhost:3000/api/v1/health |
-
----
-
-## Dev accounts
-
-After `npm run setup`, use the emails and passwords from:
-
-**[`docs/DEV_CREDENTIALS.md`](docs/DEV_CREDENTIALS.md)**
-
-Those values come from `SEED_*` in your `.env`. Re-run `npm run setup` after changing seed passwords.
-
-> **Do not commit real passwords or production secrets.** `.env` is gitignored.
-
----
-
-## End-to-end workflows
-
-### Platform admin
-
-```mermaid
-sequenceDiagram
-  participant A as Admin
-  participant UI as Dashboard
-  participant API as nexStayIn API
-  participant DB as PostgreSQL
-
-  A->>UI: Open /console/access
-  UI->>API: POST /auth/login
-  API->>DB: Validate admin user
-  A->>UI: Admin → PG owners → Create owner
-  UI->>API: POST /admin/owners
-  API->>DB: Provision owner + auth
-  A->>A: Share email/password with operator
+```
+gitleaks git --baseline-path gitleaks-report.json --report-path findings.json
 ```
 
-1. Sign in at **Admin console** (`/console/access`).
-2. **PG owners** → create owner (name, phone, email, password).
-3. Share credentials with the property manager.
-4. Use overview, fraud, verification, signups, and database tools as needed.
+After running the detect command with the --baseline-path parameter, report output (findings.json) will only contain new issues.
 
-### PG owner (provisioned by admin)
+## Pre-Commit hook
 
-1. Sign in at **Owner login** (`/login`).
-2. **Properties** → manage PG (seed includes a demo property).
-3. **Register tenant** → Aadhaar search or manual form + documents.
-4. **Check-in** → assign room/bed; **Check-out** when the tenant leaves.
-5. Use **Payments**, **Occupancy**, **Amenities**, **Reports**, and **Settings** (including optional PIN).
+You can run Gitleaks as a pre-commit hook by copying the example `pre-commit.py` script into
+your `.git/hooks/` directory.
 
-### Tenant identity flow (owner)
+## Load Configuration
 
-| Step | Route | API |
-| --- | --- | --- |
-| Search / register | `/owner/tenants/register` | `POST /identity/aadhaar-search`, `POST /identity/tenants` |
-| Upload documents | Same wizard | `POST /identity/tenants/:userId/documents` |
-| Check-in | `/owner/check-in` | `POST /stays/checkin` |
-| Check-out | `/owner/checkout` | `POST /stays/:stayId/checkout/complete` |
+The order of precedence is:
 
-More API ↔ screen mapping: [`docs/FRONTEND_ARCHITECTURE.md`](docs/FRONTEND_ARCHITECTURE.md)
+1. `--config/-c` option:
+      ```bash
+      gitleaks git --config /home/dev/customgitleaks.toml .
+      ```
+2. Environment variable `GITLEAKS_CONFIG` with the file path:
+      ```bash
+      export GITLEAKS_CONFIG="/home/dev/customgitleaks.toml"
+      gitleaks git .
+      ```
+3. Environment variable `GITLEAKS_CONFIG_TOML` with the file content:
+      ```bash
+      export GITLEAKS_CONFIG_TOML=`cat customgitleaks.toml`
+      gitleaks git .
+      ```
+4. A `.gitleaks.toml` file within the target path:
+      ```bash
+      gitleaks git .
+      ```
 
----
+If none of the four options are used, then gitleaks will use the default config.
 
-## Owner self-serve signup
+## Configuration
 
-Owners can subscribe from the landing page without admin provisioning:
+Gitleaks offers a configuration format you can follow to write your own secret detection rules:
 
-1. **Step 1** — Plan + contact details (saved as `OwnerSignup`, status `PENDING_PAYMENT`).
-2. **Step 2** — Pay via Razorpay (or **mock** in local dev).
-3. **After successful payment** — API provisions the owner account and returns a **one-time credentials URL** (password shown once; not emailed).
+```toml
+# Title for the gitleaks configuration file.
+title = "Custom Gitleaks configuration"
 
-| Mode | `.env` | Notes |
-| --- | --- | --- |
-| **Razorpay** | `SIGNUP_PAYMENT_MODE=razorpay` + test/live keys | See [`docs/RAZORPAY_SETUP.md`](docs/RAZORPAY_SETUP.md) |
-| **Mock** | `SIGNUP_PAYMENT_MODE=mock` | No real charge; completes signup locally |
+# You have basically two options for your custom configuration:
+#
+# 1. define your own configuration, default rules do not apply
+#
+#    use e.g., the default configuration as starting point:
+#    https://github.com/gitleaks/gitleaks/blob/master/config/gitleaks.toml
+#
+# 2. extend a configuration, the rules are overwritten or extended
+#
+#    When you extend a configuration the extended rules take precedence over the
+#    default rules. I.e., if there are duplicate rules in both the extended
+#    configuration and the default configuration the extended rules or
+#    attributes of them will override the default rules.
+#    Another thing to know with extending configurations is you can chain
+#    together multiple configuration files to a depth of 2. Allowlist arrays are
+#    appended and can contain duplicates.
 
-> Login is **not** created until payment succeeds. If signup was started earlier with the same email, step 1 **resumes** the in-progress signup instead of failing.
+# useDefault and path can NOT be used at the same time. Choose one.
+[extend]
+# useDefault will extend the default gitleaks config built in to the binary
+# the latest version is located at:
+# https://github.com/gitleaks/gitleaks/blob/master/config/gitleaks.toml
+useDefault = true
+# or you can provide a path to a configuration to extend from.
+# The path is relative to where gitleaks was invoked,
+# not the location of the base config.
+# path = "common_config.toml"
+# If there are any rules you don't want to inherit, they can be specified here.
+disabledRules = [ "generic-api-key"]
 
-Admins can still create owners manually under **Admin → PG owners**.
+# An array of tables that contain information that define instructions
+# on how to detect secrets
+[[rules]]
 
----
+# Unique identifier for this rule
+id = "awesome-rule-1"
 
-## Scripts reference
+# Short human readable description of the rule.
+description = "awesome rule 1"
 
-| Command | Description |
-| --- | --- |
-| `npm run dev` | API + dashboard (concurrently) |
-| `npm run dev:api` | API only (watch mode) |
-| `npm run dev:dashboard` | Vite frontend only |
-| `npm run env:setup` | Copy `scripts/env.template` → `.env` if missing |
-| `npm run setup` | Prisma generate + db push + seed |
-| `npm run db:init` | Bootstrap Postgres user/db (Windows script) |
-| `npm run db:init:trust` | Same with trust auth variant |
-| `npm run build` | Production build (all workspaces) |
-| `npm run lint` | ESLint across workspaces |
-| `npm run test` | Backend Jest tests |
+# Golang regular expression used to detect secrets. Note Golang's regex engine
+# does not support lookaheads.
+regex = '''one-go-style-regex-for-this-rule'''
 
-Backend-only (from `stayid-backend/` or via workspace):
+# Int used to extract secret from regex match and used as the group that will have
+# its entropy checked if `entropy` is set.
+secretGroup = 3
 
-| Command | Description |
-| --- | --- |
-| `npm run prisma:studio` | Prisma Studio GUI |
-| `npm run prisma:push` | Push schema to DB |
-| `npm run db:seed` | Re-run seed only |
+# Float representing the minimum shannon entropy a regex group must have to be considered a secret.
+entropy = 3.5
 
----
+# Golang regular expression used to match paths. This can be used as a standalone rule or it can be used
+# in conjunction with a valid `regex` entry.
+path = '''a-file-path-regex'''
 
-## API documentation
+# Keywords are used for pre-regex check filtering. Rules that contain
+# keywords will perform a quick string compare check to make sure the
+# keyword(s) are in the content being scanned. Ideally these values should
+# either be part of the identiifer or unique strings specific to the rule's regex
+# (introduced in v8.6.0)
+keywords = [
+  "auth",
+  "password",
+  "token",
+]
 
-With the API running, open **Swagger**:
+# Array of strings used for metadata and reporting purposes.
+tags = ["tag","another tag"]
 
-**http://localhost:3000/api/docs**
+    # ⚠️ In v8.21.0 `[rules.allowlist]` was replaced with `[[rules.allowlists]]`.
+    # This change was backwards-compatible: instances of `[rules.allowlist]` still  work.
+    #
+    # You can define multiple allowlists for a rule to reduce false positives.
+    # A finding will be ignored if _ANY_ `[[rules.allowlists]]` matches.
+    [[rules.allowlists]]
+    description = "ignore commit A"
+    # When multiple criteria are defined the default condition is "OR".
+    # e.g., this can match on |commits| OR |paths| OR |stopwords|.
+    condition = "OR"
+    commits = [ "commit-A", "commit-B"]
+    paths = [
+      '''go\.mod''',
+      '''go\.sum'''
+    ]
+    # note: stopwords targets the extracted secret, not the entire regex match
+    # like 'regexes' does. (stopwords introduced in 8.8.0)
+    stopwords = [
+      '''client''',
+      '''endpoint''',
+    ]
 
-Public routes (no JWT) include health, auth login/refresh, public signup, and sales contact. All owner/admin business routes require a Bearer token.
+    [[rules.allowlists]]
+    # The "AND" condition can be used to make sure all criteria match.
+    # e.g., this matches if |regexes| AND |paths| are satisfied.
+    condition = "AND"
+    # note: |regexes| defaults to check the _Secret_ in the finding.
+    # Acceptable values for |regexTarget| are "secret" (default), "match", and "line".
+    regexTarget = "match"
+    regexes = [ '''(?i)parseur[il]''' ]
+    paths = [ '''package-lock\.json''' ]
 
-Response shape (success):
+# You can extend a particular rule from the default config. e.g., gitlab-pat
+# if you have defined a custom token prefix on your GitLab instance
+[[rules]]
+id = "gitlab-pat"
+# all the other attributes from the default rule are inherited
 
-```json
-{
-  "success": true,
-  "data": { },
-  "timestamp": "2026-05-28T00:00:00.000Z"
-}
+    [[rules.allowlists]]
+    regexTarget = "line"
+    regexes = [ '''MY-glpat-''' ]
+
+# This is a global allowlist which has a higher order of precedence than rule-specific allowlists.
+# If a commit listed in the `commits` field below is encountered then that commit will be skipped and no
+# secrets will be detected for said commit. The same logic applies for regexes and paths.
+[allowlist]
+description = "global allow list"
+commits = [ "commit-A", "commit-B", "commit-C"]
+paths = [
+  '''gitleaks\.toml''',
+  '''(.*?)(jpg|gif|doc)'''
+]
+
+# note: (global) regexTarget defaults to check the _Secret_ in the finding.
+# if regexTarget is not specified then _Secret_ will be used.
+# Acceptable values for regexTarget are "match" and "line"
+regexTarget = "match"
+regexes = [
+  '''219-09-9999''',
+  '''078-05-1120''',
+  '''(9[0-9]{2}|666)-\d{2}-\d{4}''',
+]
+# note: stopwords targets the extracted secret, not the entire regex match
+# like 'regexes' does. (stopwords introduced in 8.8.0)
+stopwords = [
+  '''client''',
+  '''endpoint''',
+]
 ```
 
----
+Refer to the default [gitleaks config](https://github.com/gitleaks/gitleaks/blob/master/config/gitleaks.toml) for examples or follow the [contributing guidelines](https://github.com/gitleaks/gitleaks/blob/master/CONTRIBUTING.md) if you would like to contribute to the default configuration. Additionally, you can check out [this gitleaks blog post](https://blog.gitleaks.io/stop-leaking-secrets-configuration-2-3-aeed293b1fbf) which covers advanced configuration setups.
 
-## Database
+### Additional Configuration
 
-- **ORM:** Prisma (`stayid-backend/prisma/schema.prisma`)
-- **Local push:** `npm run setup` or `npm run prisma:push` in the backend workspace
-- **Studio:** `npm run prisma:studio` (backend workspace)
-- **Docs:** [`docs/DATABASE.md`](docs/DATABASE.md) · [`docs/database/`](docs/database/)
+#### gitleaks:allow
 
-After pulling schema changes, stop `npm run dev`, then:
+If you are knowingly committing a test secret that gitleaks will catch you can add a `gitleaks:allow` comment to that line which will instruct gitleaks
+to ignore that secret. Ex:
 
-```bash
-cd stayid-backend
-npx prisma db push
-npm run db:seed
+```
+class CustomClass:
+    discord_client_secret = '8dyfuiRyq=vVc3RRr_edRk-fK__JItpZ'  #gitleaks:allow
+
 ```
 
----
+#### .gitleaksignore
 
-## Testing
+You can ignore specific findings by creating a `.gitleaksignore` file at the root of your repo. In release v8.10.0 Gitleaks added a `Fingerprint` value to the Gitleaks report. Each leak, or finding, has a Fingerprint that uniquely identifies a secret. Add this fingerprint to the `.gitleaksignore` file to ignore that specific secret. See Gitleaks' [.gitleaksignore](https://github.com/gitleaks/gitleaks/blob/master/.gitleaksignore) for an example. Note: this feature is experimental and is subject to change in the future.
 
-```bash
-npm run test
+#### Decoding
+
+Sometimes secrets are encoded in a way that can make them difficult to find
+with just regex. Now you can tell gitleaks to automatically find and decode
+encoded text. The flag `--max-decode-depth` enables this feature (the default
+value "0" means the feature is disabled by default).
+
+Recursive decoding is supported since decoded text can also contain encoded
+text.  The flag `--max-decode-depth` sets the recursion limit. Recursion stops
+when there are no new segments of encoded text to decode, so setting a really
+high max depth doesn't mean it will make that many passes. It will only make as
+many as it needs to decode the text. Overall, decoding only minimally increases
+scan times.
+
+The findings for encoded text differ from normal findings in the following
+ways:
+
+- The location points the bounds of the encoded text
+  - If the rule matches outside the encoded text, the bounds are adjusted to
+    include that as well
+- The match and secret contain the decoded value
+- Two tags are added `decoded:<encoding>` and `decode-depth:<depth>`
+
+Currently supported encodings:
+
+- `base64` (both standard and base64url)
+
+#### Reporting
+
+Gitleaks has built-in support for several report formats: [`json`](https://github.com/gitleaks/gitleaks/blob/master/testdata/expected/report/json_simple.json), [`csv`](https://github.com/gitleaks/gitleaks/blob/master/testdata/expected/report/csv_simple.csv?plain=1), [`junit`](https://github.com/gitleaks/gitleaks/blob/master/testdata/expected/report/junit_simple.xml), and [`sarif`](https://github.com/gitleaks/gitleaks/blob/master/testdata/expected/report/sarif_simple.sarif).
+
+If none of these formats fit your need, you can create your own report format with a [Go `text/template` .tmpl file](https://www.digitalocean.com/community/tutorials/how-to-use-templates-in-go#step-4-writing-a-template) and the `--report-template` flag. The template can use [extended functionality from the `Masterminds/sprig` template library](https://masterminds.github.io/sprig/).
+
+For example, the following template provides a custom JSON output:
+```gotemplate
+# jsonextra.tmpl
+[{{ $lastFinding := (sub (len . ) 1) }}
+{{- range $i, $finding := . }}{{with $finding}}
+    {
+        "Description": {{ quote .Description }},
+        "StartLine": {{ .StartLine }},
+        "EndLine": {{ .EndLine }},
+        "StartColumn": {{ .StartColumn }},
+        "EndColumn": {{ .EndColumn }},
+        "Line": {{ quote .Line }},
+        "Match": {{ quote .Match }},
+        "Secret": {{ quote .Secret }},
+        "File": "{{ .File }}",
+        "SymlinkFile": {{ quote .SymlinkFile }},
+        "Commit": {{ quote .Commit }},
+        "Entropy": {{ .Entropy }},
+        "Author": {{ quote .Author }},
+        "Email": {{ quote .Email }},
+        "Date": {{ quote .Date }},
+        "Message": {{ quote .Message }},
+        "Tags": [{{ $lastTag := (sub (len .Tags ) 1) }}{{ range $j, $tag := .Tags }}{{ quote . }}{{ if ne $j $lastTag }},{{ end }}{{ end }}],
+        "RuleID": {{ quote .RuleID }},
+        "Fingerprint": {{ quote .Fingerprint }}
+    }{{ if ne $i $lastFinding }},{{ end }}
+{{- end}}{{ end }}
+]
 ```
 
-Runs Jest unit tests in `stayid-backend`. Add integration/e2e tests as the project grows.
-
----
-
-## Production deployment
-
-```bash
-npm run build:prod   # API + dashboard → stayid-backend/public/web
-NODE_ENV=production npm run start:prod
+Usage:
+```sh
+$ gitleaks dir ~/leaky-repo/ --report-path "report.json" --report-format template --report-template testdata/report/jsonextra.tmpl
 ```
 
-High-level checklist:
+## Sponsorships
 
-1. Set `NODE_ENV=production` and strong secrets (see [`docs/PRODUCTION.md`](docs/PRODUCTION.md)).
-2. Restrict `CORS_ORIGIN` to your production front-end origins.
-3. Build with `npm run build:prod` (sets `VITE_API_URL` in `.env` before building).
-4. Apply schema: `npx prisma db push` or migrations against production DB.
-5. Run seed **once** for admin bootstrap, then rotate passwords.
-6. Start API: `npm run start:prod` (entry: `stayid-backend/dist/main.js`).
-7. Optionally `SERVE_WEB=true` to serve dashboard from API; otherwise use CDN/nginx for `frontend/dashboard/dist`.
-8. Disable or protect `/api/docs` in production.
-
-Full checklist: [`docs/PRODUCTION.md`](docs/PRODUCTION.md)
-
----
-
-## Documentation
-
-| Document | Contents |
-| --- | --- |
-| [`docs/NEXT_STEPS.md`](docs/NEXT_STEPS.md) | Step-by-step local setup checklist |
-| [`docs/DEV_CREDENTIALS.md`](docs/DEV_CREDENTIALS.md) | Local admin/owner login (from `.env`) |
-| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | System design and schemas |
-| [`docs/FRONTEND_ARCHITECTURE.md`](docs/FRONTEND_ARCHITECTURE.md) | Routes, features, API mapping |
-| [`docs/PRODUCT_ARCHITECTURE.md`](docs/PRODUCT_ARCHITECTURE.md) | Product vision and roadmap |
-| [`docs/PRODUCTION.md`](docs/PRODUCTION.md) | Deploy and security checklist |
-| [`docs/SECURITY_BACKLOG.md`](docs/SECURITY_BACKLOG.md) | Open security follow-ups |
-| [`docs/RAZORPAY_SETUP.md`](docs/RAZORPAY_SETUP.md) | Owner signup payments |
-| [`docs/GOOGLE_SHEETS_SETUP.md`](docs/GOOGLE_SHEETS_SETUP.md) | Signup/sales sheet sync |
-| [`docs/DATABASE.md`](docs/DATABASE.md) | Database overview |
-| [`stayid-backend/README.md`](stayid-backend/README.md) | Backend-focused quick reference |
-
----
-
-## Security
-
-- Passwords hashed with **bcrypt** (cost 12) for provisioned accounts.
-- **JWT** access tokens + refresh tokens; guards enforce roles and permissions.
-- Owner queries scoped by authenticated `ownerId`.
-- **Helmet**, validation pipe, and throttling on the API.
-- Aadhaar stored as HMAC hash for lookup; optional encryption at rest.
-- Never commit `.env`, credentials, or `uploads/` with real PII.
-
-Report security issues privately to the maintainers (do not open public issues with exploit details).
-
----
-
-## Troubleshooting
-
-| Problem | What to do |
-| --- | --- |
-| `ERR_CONNECTION_REFUSED` on port 3000 | API not running → `npm run dev`; read `[api]` logs |
-| `P1000` / database auth failed | Run `npm run db:init` → `npm run setup` → `npm run dev` |
-| Login fails but API is up | Check [`docs/DEV_CREDENTIALS.md`](docs/DEV_CREDENTIALS.md); re-run `npm run setup` after changing `SEED_*` |
-| Signup: "Could not start signup" | See API error in UI; often duplicate email — refresh and continue to payment |
-| Signup: no login after step 1 | Expected — account is created **after** payment (step 2) |
-| Razorpay checkout won't open | Set keys in `.env` or use `SIGNUP_PAYMENT_MODE=mock` |
-| `prisma generate` fails on Windows | Stop the API process (DLL lock), then `npm run setup` |
-| CORS errors | Add your dashboard origin to `CORS_ORIGIN` in `.env` |
-
----
-
-## License
-
-Private / all rights reserved unless a `LICENSE` file is added to this repository.
-
----
-
-<p align="center">
-  <strong>nexStayIn</strong> — one identity, every stay.
+<p align="left">
+	<h3><a href="https://coderabbit.ai/?utm_source=oss&utm_medium=sponsorship&utm_campaign=gitleaks">coderabbit.ai</h3>
+	  <a href="https://coderabbit.ai/?utm_source=oss&utm_medium=sponsorship&utm_campaign=gitleaks">
+		  <img alt="CodeRabbit.ai Sponsorship" src="https://github.com/gitleaks/gitleaks/assets/15034943/76c30a85-887b-47ca-9956-17a8e55c6c41" width=200>
+	  </a>
 </p>
+
+
+## Exit Codes
+
+You can always set the exit code when leaks are encountered with the --exit-code flag. Default exit codes below:
+
+```
+0 - no leaks present
+1 - leaks or error encountered
+126 - unknown flag
+```

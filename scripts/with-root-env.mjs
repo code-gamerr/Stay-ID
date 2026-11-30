@@ -40,7 +40,6 @@ if (!Object.keys(fileEnv).length) {
 const r = spawnSync(cmd, args, {
   cwd,
   stdio: 'inherit',
-  shell: process.platform === 'win32',
   env: { ...process.env, ...fileEnv },
 });
 

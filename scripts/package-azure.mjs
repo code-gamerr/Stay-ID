@@ -19,7 +19,6 @@ function run(cmd, args, cwd = root, env = process.env) {
   const r = spawnSync(cmd, args, {
     cwd,
     stdio: 'inherit',
-    shell: process.platform === 'win32',
     env,
   });
   if (r.status !== 0) process.exit(r.status ?? 1);

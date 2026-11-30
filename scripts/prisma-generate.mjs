@@ -8,7 +8,6 @@ const backend = resolve(root, 'stayid-backend');
 const gen = spawnSync('npx', ['prisma', 'generate'], {
   cwd: backend,
   stdio: 'inherit',
-  shell: process.platform === 'win32',
 });
 
 if (gen.status !== 0) {

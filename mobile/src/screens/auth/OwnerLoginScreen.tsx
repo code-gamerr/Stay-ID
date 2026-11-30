@@ -17,14 +17,11 @@ import { FadeInUp, PressableScale } from '../../components/motion';
 import { MeshBackground } from '../../components/motion/MeshBackground';
 import { radius, spacing } from '../../theme';
 import { useThemeColors } from '../../theme/ThemeProvider';
-import { IS_API_CONFIGURED, PRIVACY_URL, TERMS_URL } from '../../lib/config';
+import { IS_API_CONFIGURED, PRIVACY_URL, TERMS_URL, DEMO_OWNER_EMAIL, DEMO_OWNER_PASSWORD } from '../../lib/config';
 import { getApiErrorMessage } from '../../lib/api';
 import { usePrefsStore } from '../../store/prefs';
 import { useSessionStore } from '../../store/session';
 import { ownerLogin, ownerPinLogin, type OwnerAuthResponse } from '../../api/owner';
-
-const DEMO_OWNER_EMAIL = 'owner.dev@stayid-temp.local';
-const DEMO_OWNER_PASSWORD = 'StayIdOwner2026';
 
 export function OwnerLoginScreen() {
   const colors = useThemeColors();
@@ -239,7 +236,7 @@ export function OwnerLoginScreen() {
                   }
                 />
 
-                {mode === 'password' ? (
+                {mode === 'password' && DEMO_OWNER_EMAIL && DEMO_OWNER_PASSWORD ? (
                   <PressableScale
                     style={styles.linkRow}
                     onPress={() => {
