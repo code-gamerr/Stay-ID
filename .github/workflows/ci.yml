@@ -116,6 +116,8 @@ jobs:
 
       - name: Setup test database
         run: |
+          # Install required PostgreSQL extensions
+          PGPASSWORD=test psql -h localhost -U test -d test_db -c "CREATE EXTENSION IF NOT EXISTS citext;"
           cd stayid-backend
           npx prisma db push --skip-generate --accept-data-loss
         env:
