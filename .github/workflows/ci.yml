@@ -111,7 +111,7 @@ jobs:
           cd stayid-backend
           npm test -- --ci --coverage
         env:
-          AADHAAR_ENCRYPTION_KEY_BASE64: ${{ secrets.TEST_AADHAAR_KEY || 'YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWE=' }}
+          AADHAAR_ENCRYPTION_KEY_BASE64: ${{ secrets.TEST_AADHAAR_KEY || 'YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWE=' }}
           AADHAAR_HASH_SECRET: test-hash-secret
 
       - name: Setup test database
@@ -129,7 +129,7 @@ jobs:
           npx jest --config test/jest-e2e.json --ci
         env:
           DATABASE_URL: postgresql://test:test@localhost:5432/test_db
-          AADHAAR_ENCRYPTION_KEY_BASE64: ${{ secrets.TEST_AADHAAR_KEY || 'YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWE=' }}
+          AADHAAR_ENCRYPTION_KEY_BASE64: ${{ secrets.TEST_AADHAAR_KEY || 'YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWE=' }}
           AADHAAR_HASH_SECRET: test-hash-secret
           JWT_SECRET: test-jwt-secret-for-ci
           JWT_REFRESH_SECRET: test-jwt-refresh-secret-for-ci
