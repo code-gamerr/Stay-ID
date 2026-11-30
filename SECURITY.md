@@ -65,7 +65,18 @@ All mobile vulnerabilities are transitive dependencies through Expo's build tool
 
 The following advisories have no immediate upstream fix available and are documented here as accepted risks:
 
-1. **@expo toolchain transitive dependencies** (21 advisories)
+1. **Prisma transitive dependencies** (4 high severity)
+   - **Advisories**: 
+     - GHSA-ggr8-5vv4-36mx: deepmerge-ts@7.1.5 (requires >=8.0.0)
+     - GHSA-38f7-945m-qr2g: effect@3.21.0 AsyncLocalStorage context issue
+     - GHSA-7589-6fvf-x4pw: effect@3.21.0 ReDoS in Schema.TemplateLiteral
+   - **Reason**: Transitive through @prisma/config in Prisma 6.19.3 (latest stable 6.x)
+   - **Mitigation**: Using Prisma 6.19.3; upgrading to 7.x requires schema migration (breaking changes)
+   - **Tracking**: Will migrate to Prisma 7+ when resources allow for schema refactoring
+   - **Impact**: Backend build/CLI tooling only; @prisma/config not used at runtime by application code
+   - **Risk Assessment**: LOW - These dependencies are used during schema generation and migration, not in production request handling
+
+2. **@expo toolchain transitive dependencies** (21 advisories)
    - **Reason**: Expo's build tools have deep dependency trees with some vulnerable transitive deps
    - **Mitigation**: Using latest stable Expo 58.1.0; vulnerabilities are build-time only
    - **Tracking**: Will upgrade to Expo 59+ when available
