@@ -132,7 +132,7 @@ describe('Authentication and Security E2E Tests', () => {
           email: testOwnerEmail,
           password: testPassword,
         })
-        .expect(200);
+        .expect(201);
 
       expect(response.body.data).toHaveProperty('accessToken');
       expect(response.body.data.accessToken).toBeDefined();
@@ -146,7 +146,7 @@ describe('Authentication and Security E2E Tests', () => {
           email: testUserEmail,
           password: testPassword,
         })
-        .expect(200);
+        .expect(201);
 
       expect(response.body.data).toHaveProperty('accessToken');
       expect(response.body.data.accessToken).toBeDefined();
