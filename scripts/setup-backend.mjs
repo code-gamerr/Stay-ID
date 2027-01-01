@@ -27,5 +27,6 @@ run('npm', ['install'], root);
 run('npx', ['prisma', 'generate'], backend);
 run('node', ['scripts/link-prisma-client.mjs'], root);
 run('node', ['scripts/with-root-env.mjs', '--cwd', 'stayid-backend', '--', 'npx', 'prisma', 'db', 'push', '--accept-data-loss'], root);
+run('node', ['scripts/with-root-env.mjs', '--cwd', 'stayid-backend', '--', 'npx', 'prisma', 'db', 'execute', '--schema', 'prisma/schema.prisma', '--file', 'prisma/sql/001_stay_integrity.sql'], root);
 run('node', ['scripts/with-root-env.mjs', '--cwd', 'stayid-backend', '--', 'npx', 'ts-node', '--transpile-only', 'prisma/seed.ts'], root);
 console.log('\n✓ nexStayIn backend ready. Run: npm run dev');

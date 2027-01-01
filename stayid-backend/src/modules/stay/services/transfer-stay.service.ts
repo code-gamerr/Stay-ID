@@ -1,3 +1,5 @@
+import { lockStayPayments } from '../checkout-transition';
+import { lockAllocation } from '../room-allocation';
 import {
   BadRequestException,
   ForbiddenException,
@@ -63,6 +65,15 @@ export class TransferStayService {
     };
 
     const { updated, billingChanges } = await this.prisma.$transaction(async (tx) => {
+      await lockAllocation(tx, {
+        userId: stay.userId, propertyId: stay.propertyId, roomId: dto.roomId, bedId: dto.bedId,
+      }, stayId);
+      const current = await tx.$queryRaw<{ stay_id: string }[]>`
+        SELECT stay_id FROM stay.stays WHERE stay_id = ${stayId}::uuid
+          AND room_id = ${oldRoomId}::uuid AND status IN ('ACTIVE', 'CHECKOUT_PENDING')
+        FOR UPDATE`;
+      if (!current.length) throw new BadRequestException('Stay changed before transfer');
+      await lockStayPayments(tx, stayId);
       if (oldBedId) {
         await tx.bed.update({ where: { bedId: oldBedId }, data: { status: BedStatus.AVAILABLE } });
       }

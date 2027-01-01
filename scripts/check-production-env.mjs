@@ -41,7 +41,6 @@ if (!existsSync(envPath)) {
 
 const env = parseEnv(readFileSync(envPath, 'utf8'));
 const errors = [];
-const warnings = [];
 
 if (env.NODE_ENV !== 'production') errors.push('NODE_ENV must be production');
 
@@ -87,13 +86,21 @@ if (!db || isLocalhostUrl(db) || db.includes('@localhost') || db.includes('USER:
   errors.push('DATABASE_URL must be managed Postgres with real credentials');
 }
 
-if ((env.SIGNUP_PAYMENT_MODE || 'razorpay') === 'mock') {
-  errors.push('SIGNUP_PAYMENT_MODE=mock not allowed');
+if ((env.SIGNUP_PAYMENT_MODE || 'razorpay') !== 'razorpay') errors.push('Production requires Razorpay');
+if (!/^rzp_live_[a-z0-9]+$/i.test(env.RAZORPAY_KEY_ID || '')) errors.push('Live Razorpay key ID required');
+if (!env.RAZORPAY_KEY_SECRET?.trim()) errors.push('RAZORPAY_KEY_SECRET missing');
+if (env.SEED_DEMO_ACCOUNTS === 'true') errors.push('Disable demo seeding in production');
+if (env.SEED_ADMIN_PASSWORD || env.SEED_OWNER_PASSWORD) errors.push('Remove bootstrap passwords from runtime settings');
+if (env.ADMIN_DB_BROWSER_ENABLED === 'true' || env.SWAGGER_ENABLED === 'true') {
+  errors.push('Disable the database browser and API documentation in production');
 }
-if (!(env.RAZORPAY_KEY_ID || '').trim()) errors.push('RAZORPAY_KEY_ID missing');
-if (!(env.RAZORPAY_KEY_SECRET || '').trim()) errors.push('RAZORPAY_KEY_SECRET missing');
-if ((env.RAZORPAY_KEY_ID || '').startsWith('rzp_test_')) {
-  warnings.push('RAZORPAY_KEY_ID is TEST (rzp_test_*) — use rzp_live_* for real payments');
+const devFile = resolve(root, '.env');
+if (existsSync(devFile)) {
+  const dev = parseEnv(readFileSync(devFile, 'utf8'));
+  for (const key of ['JWT_SECRET', 'SIGNUP_CREDENTIAL_SECRET', 'RAZORPAY_KEY_SECRET',
+    'RAZORPAY_WEBHOOK_SECRET', 'AADHAAR_HASH_SECRET', 'AADHAAR_ENCRYPTION_KEY_BASE64']) {
+    if (env[key] && env[key] === dev[key]) errors.push(`${key} is shared with development`);
+  }
 }
 
 if (env.TENANT_APP_PUBLISHED === 'true') {
@@ -103,12 +110,7 @@ if (env.TENANT_APP_PUBLISHED === 'true') {
   }
 }
 
-if (env.SEED_DEMO_ACCOUNTS === 'true') {
-  warnings.push('SEED_DEMO_ACCOUNTS=true — rotate bootstrap passwords after first seed');
-}
-
 console.log(`Checked ${envPath}\n`);
-for (const w of warnings) console.warn(`⚠  ${w}`);
 if (errors.length) {
   console.error('FAIL — production env is not ready:\n');
   for (const e of errors) console.error(`  • ${e}`);

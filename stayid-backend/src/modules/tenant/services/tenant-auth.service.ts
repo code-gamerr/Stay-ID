@@ -1,7 +1,6 @@
 import {
   BadRequestException,
   Injectable,
-  Logger,
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -27,7 +26,6 @@ const INVITE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 @Injectable()
 export class TenantAuthService {
-  private readonly logger = new Logger(TenantAuthService.name);
 
   constructor(
     private readonly prisma: PrismaService,
@@ -55,10 +53,6 @@ export class TenantAuthService {
           expiresAt: new Date(Date.now() + OTP_TTL_MS),
         },
       });
-
-      if (process.env.NODE_ENV !== 'production') {
-        this.logger.log(`Tenant OTP for ${phoneKey}: ${code}`);
-      }
 
       return {
         sent: true,

@@ -1,3 +1,4 @@
+import { StayPaymentService } from './services/stay-payment.service';
 import { Module } from '@nestjs/common';
 import { SignupModule } from '../signup/signup.module';
 import { PropertyModule } from '../property/property.module';
@@ -21,6 +22,7 @@ import { TransferStayService } from './services/transfer-stay.service';
     CheckoutService,
     CheckoutSettlementService,
     StayQueryService,
+    StayPaymentService,
     TransferStayService,
   ],
 })

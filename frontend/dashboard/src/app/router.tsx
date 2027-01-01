@@ -32,6 +32,10 @@ export const router = createBrowserRouter([
       { path: 'privacy', element: <PrivacyPage /> },
       { path: 'terms', element: <TermsPage /> },
       { path: 'app', element: <DashboardRedirect /> },
+      ...(import.meta.env.DEV ? [{
+        path: 'dashboard-preview',
+        lazy: () => import('../features/owner/pages/DashboardPreview'),
+      }] : []),
       ownerRoutes,
       adminRoutes,
       { path: '*', element: <Navigate to="/" /> },

@@ -8,7 +8,11 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule, { bufferLogs: true, rawBody: true });
   configureGateway(app);
   const port = process.env.PORT ?? 3000;
-  await app.listen(port);
+  if (process.env.STAY_LOCAL_SLOT) {
+    await app.listen(port, '127.0.0.1');
+  } else {
+    await app.listen(port);
+  }
   const docs =
     process.env.NODE_ENV === 'production' && process.env.SWAGGER_ENABLED !== 'true'
       ? `http://localhost:${port}/api/v1/health`

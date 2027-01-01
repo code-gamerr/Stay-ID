@@ -22,7 +22,7 @@ export type RefreshPayload = {
 /**
  * Refreshes the access token using the body refresh token (mobile) with cookie fallback.
  */
-export async function refreshAccessToken(): Promise<RefreshPayload | null> {
+async function requestRefresh(): Promise<RefreshPayload | null> {
   try {
     const refreshToken = await readRefreshToken();
     const { data } = await axios.post(
@@ -65,4 +65,13 @@ export async function refreshAccessToken(): Promise<RefreshPayload | null> {
   } catch {
     return null;
   }
+}
+
+let refreshInFlight: ReturnType<typeof requestRefresh> | undefined;
+
+// Concurrent 401 responses must reuse the same refresh token exchange.
+export function refreshAccessToken() {
+  return (refreshInFlight ??= requestRefresh().finally(() => {
+    refreshInFlight = undefined;
+  }));
 }

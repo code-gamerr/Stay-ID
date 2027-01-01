@@ -8,7 +8,7 @@ nexStayIn is **not** public until this list is done. Local `.env` stays on `NODE
 npm run prod:secrets
 ```
 
-Creates gitignored `.env.production` + `docs/DEV_CREDENTIALS.production.local.md`.
+Creates a gitignored production template. Keep existing encryption keys when updating a configured installation. Do not regenerate keys on a populated database.
 
 Then fill:
 
@@ -21,6 +21,8 @@ Validate:
 ```bash
 npm run prod:check
 ```
+
+Supply runtime credentials through Azure App Settings. The root `npm run start:prod` command loads only the production file and process environment, giving exported values precedence and forcing production validation. Keep `SEED_DEMO_ACCOUNTS=false`. For a new admin only, pass `SEED_ADMIN_EMAIL` and a unique `SEED_ADMIN_PASSWORD` of at least 20 characters to the production seed process. Run the seed with `NODE_ENV=production`. Existing accounts are left unchanged. Remove the one-time credentials afterward. If an installation used shared credentials, reset the actual account password and revoke old sessions.
 
 ## 2. Environment rules (enforced at API boot)
 
@@ -35,7 +37,7 @@ npm run prod:check
 | `DATABASE_URL` | Managed Postgres (not localhost) |
 | `SIGNUP_CREDENTIAL_SECRET` | ≥32 random chars |
 | `SIGNUP_PAYMENT_MODE` | `razorpay` (not `mock`) |
-| `RAZORPAY_KEY_ID` / `SECRET` | Required; warn if `rzp_test_*` |
+| `RAZORPAY_KEY_ID` / `SECRET` | Live ID and dedicated live secret required |
 | `TENANT_OTP_DEV_CODE` | **Must be unset** |
 | `VITE_API_URL` | Set at **build time** (often `/api/v1` with `SERVE_WEB=true`) |
 
@@ -43,7 +45,7 @@ Optional:
 
 - `COOKIE_SAME_SITE=none` — different sites (HTTPS only)
 - `SERVE_WEB=true` — dashboard from API `public/web`
-- `SWAGGER_ENABLED=false` — recommended
+- `SWAGGER_ENABLED=false` and `ADMIN_DB_BROWSER_ENABLED=false` are required
 - `TENANT_APP_PUBLISHED=true` + `TENANT_APP_URL` — only when tenant web is deployed
 
 Boot validates via `validateProductionSecurityConfig`.
@@ -66,7 +68,7 @@ See [`azure/README.md`](../azure/README.md) and [`DEPLOY_PUBLISH.md`](../DEPLOY_
 2. Paste settings from `.env.production` into App Service Configuration
 3. Deploy `deploy/stayid-azure.zip`
 4. Startup: `node dist/main.js`
-5. `prisma db push` + seed once against production DB
+5. Apply the Prisma schema and [stay integrity indexes](STAY_INTEGRITY.md). Seed once on a new database.
 6. Verify `/api/v1/health` and `/login`
 7. **Rotate** bootstrap admin/owner passwords
 

@@ -1,12 +1,12 @@
+import { fonts } from '../shared/fonts';
 import type { Config } from 'tailwindcss';
 
 export default {
-  content: ['./index.html', './src/**/*.{ts,tsx}'],
+  content: ['./index.html', './src/**/*.{ts,tsx}', '../shared/Toast.tsx'],
   theme: {
     extend: {
       fontFamily: {
-        sans: ['"DM Sans"', 'system-ui', 'sans-serif'],
-        display: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+        ...fonts,
       },
       colors: {
         ink: { DEFAULT: '#0f172a', muted: '#64748b', faint: '#94a3b8' },

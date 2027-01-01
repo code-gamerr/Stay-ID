@@ -1,113 +1,99 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { randomUUID } from 'node:crypto';
+import { requestCurrentCheckout, lockCurrentStay } from '../checkout-transition';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { Prisma, type Stay } from '@prisma/client';
 import { PrismaService } from '../../../database/prisma.service';
+import { firstRentDueAfterCheckin } from '../../../shared/rent-due-date';
 
-export type CheckinMeta = {
-  propertyId: string;
-  roomId: string;
-  userId: string;
-  bedId?: string;
-};
+import { lockAllocation, type CheckinMeta } from '../room-allocation';
+
+type ReservationCharge = { paymentType: string; label?: string; amount: number };
 
 @Injectable()
 export class StayRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  createReservedStay(
-    stayData: Prisma.StayCreateInput,
+  reserveStay(
+    meta: CheckinMeta,
     depositAmount: number,
-    breakdown: { paymentType: string; label?: string; amount: number }[],
+    breakdown: ReservationCharge[],
   ) {
     return this.prisma.$transaction(async (tx) => {
-      const stay = await tx.stay.create({
-        data: { ...stayData, status: 'RESERVED' },
+      await lockAllocation(tx, meta);
+      const { userId, propertyId, roomId, bedId } = meta;
+      const pending = await tx.stay.findFirst({
+        where: { userId, propertyId, roomId, status: 'RESERVED' },
       });
-      if (depositAmount > 0) {
-        await tx.deposit.create({
-          data: { stayId: stay.stayId, amount: depositAmount },
-        });
+      await tx.stay.deleteMany({
+        where: { userId, status: 'RESERVED', ...(pending && { stayId: { not: pending.stayId } }) },
+      });
+      // A unique marker also distinguishes two refreshes in the same millisecond.
+      const notes = JSON.stringify({ pendingQr: randomUUID() });
+      const stay = pending
+        ? await tx.stay.update({
+            where: { stayId: pending.stayId, status: 'RESERVED' },
+            data: { bedId: bedId ?? null, notes },
+          })
+        : await tx.stay.create({
+            data: { userId, propertyId, roomId, bedId, status: 'RESERVED', notes },
+          });
+      if (pending) {
+        await tx.payment.deleteMany({ where: { stayId: stay.stayId } });
+        await tx.deposit.deleteMany({ where: { stayId: stay.stayId } });
       }
-      for (const line of breakdown) {
-        if (line.amount <= 0) continue;
-        await tx.payment.create({
-          data: {
-            stayId: stay.stayId,
-            amount: line.amount,
-            paidAmount: 0,
-            paymentType: line.paymentType,
-            status: 'PENDING',
-            reference: line.label?.trim() || null,
-          },
-        });
-      }
-      return stay;
+      await this.addReservationCharges(tx, stay.stayId, depositAmount, breakdown);
+      return { stay, existingPending: Boolean(pending) };
     });
   }
 
-  findReservedCheckin(userId: string, propertyId: string, roomId: string) {
-    return this.prisma.stay.findFirst({
-      where: { userId, propertyId, roomId, status: 'RESERVED' },
-    });
-  }
-
-  refreshReservedStay(
+  private async addReservationCharges(
+    tx: Prisma.TransactionClient,
     stayId: string,
     depositAmount: number,
-    breakdown: { paymentType: string; label?: string; amount: number }[],
+    breakdown: ReservationCharge[],
+  ) {
+    if (depositAmount > 0) {
+      await tx.deposit.create({ data: { stayId, amount: depositAmount } });
+    }
+    const data = breakdown
+      .filter((line) => line.amount > 0)
+      .map((line) => ({
+        stayId,
+        amount: line.amount,
+        paidAmount: 0,
+        paymentType: line.paymentType,
+        status: 'PENDING' as const,
+        reference: line.label?.trim() || null,
+      }));
+    if (data.length) await tx.payment.createMany({ data });
+  }
+
+  async attachCheckinQr(stay: Stay, notes: string) {
+    const result = await this.prisma.stay.updateMany({
+      where: { stayId: stay.stayId, status: 'RESERVED', notes: stay.notes },
+      data: { notes },
+    });
+    if (!result.count) throw new ConflictException('Check-in changed. Refresh the reservation.');
+  }
+
+  activateReservedStay(
+    stayId: string,
+    meta: CheckinMeta,
+    monthlyRent: number | undefined,
+    expectedNotes: string | null,
   ) {
     return this.prisma.$transaction(async (tx) => {
-      const stay = await tx.stay.findUnique({ where: { stayId } });
-      if (!stay || stay.status !== 'RESERVED') {
-        throw new NotFoundException('Pending check-in not found');
-      }
-
-      await tx.payment.deleteMany({ where: { stayId } });
-      await tx.deposit.deleteMany({ where: { stayId } });
-
-      if (depositAmount > 0) {
-        await tx.deposit.create({
-          data: { stayId, amount: depositAmount },
-        });
-      }
-
-      for (const line of breakdown) {
-        if (line.amount <= 0) continue;
-        await tx.payment.create({
-          data: {
-            stayId,
-            amount: line.amount,
-            paidAmount: 0,
-            paymentType: line.paymentType,
-            status: 'PENDING',
-            reference: line.label?.trim() || null,
-          },
-        });
-      }
-
-      return stay;
-    });
-  }
-
-  cancelReservedStaysForUser(userId: string, exceptStayId?: string) {
-    return this.prisma.stay.deleteMany({
-      where: {
-        userId,
-        status: 'RESERVED',
-        ...(exceptStayId ? { stayId: { not: exceptStayId } } : {}),
-      },
-    });
-  }
-
-  activateReservedStay(stayId: string, meta: CheckinMeta, monthlyRent?: number) {
-    return this.prisma.$transaction(async (tx) => {
-      const stay = await tx.stay.findUnique({ where: { stayId } });
-      if (!stay) throw new NotFoundException('Stay not found');
-
-      const updated = await tx.stay.update({
-        where: { stayId },
+      await lockAllocation(tx, meta);
+      const claimed = await tx.stay.updateMany({
+        where: {
+          stayId, status: 'RESERVED', notes: expectedNotes,
+          userId: meta.userId, roomId: meta.roomId, propertyId: meta.propertyId,
+          bedId: meta.bedId ?? null,
+        },
         data: { status: 'ACTIVE' },
       });
-
+      if (!claimed.count) throw new ConflictException('Reservation changed before activation');
+      const stay = await tx.stay.findUniqueOrThrow({ where: { stayId } });
       const pending = await tx.payment.findMany({
         where: { stayId, status: { in: ['PENDING', 'PARTIAL'] } },
       });
@@ -125,104 +111,79 @@ export class StayRepository {
         });
       }
 
-      await tx.activeStayStatus.upsert({
-        where: { userId: stay.userId },
-        create: {
-          userId: stay.userId,
-          activeStay: true,
-          currentStayId: stay.stayId,
-          currentPropertyId: stay.propertyId,
-          currentRoomId: stay.roomId,
-          checkinDate: stay.checkinAt,
-        },
-        update: {
-          activeStay: true,
-          currentStayId: stay.stayId,
-          currentPropertyId: stay.propertyId,
-          currentRoomId: stay.roomId,
-          checkinDate: stay.checkinAt,
-          checkoutStage: 'NONE',
-        },
-      });
-
-      await tx.occupancy.create({
-        data: {
-          propertyId: meta.propertyId,
-          roomId: meta.roomId,
-          stayId: stay.stayId,
-          userId: meta.userId,
-          occupiedFrom: stay.checkinAt,
-          isActive: true,
-        },
-      });
-
-      if (meta.bedId) {
-        await tx.bed.update({
-          where: { bedId: meta.bedId },
-          data: { status: 'OCCUPIED' },
-        });
-      }
-
-      if (monthlyRent && monthlyRent > 0) {
-        await tx.payment.create({
-          data: {
-            stayId,
-            amount: monthlyRent,
-            paidAmount: 0,
-            paymentType: 'RENT',
-            status: 'PENDING',
-            dueAt: new Date(new Date().getFullYear(), new Date().getMonth() + 1, 5),
-          },
-        });
-      }
-
-      return updated;
+      await this.recordActivation(tx, stay, meta, monthlyRent);
+      return stay;
     });
   }
 
-  createStay(stayData: Prisma.StayCreateInput, depositAmount: number, meta: CheckinMeta) {
+  createStay(stayData: Prisma.StayCreateInput, depositAmount: number, meta: CheckinMeta, monthlyRent?: number) {
     return this.prisma.$transaction(async (tx) => {
+      await lockAllocation(tx, meta);
       const stay = await tx.stay.create({ data: stayData });
       await tx.deposit.create({
         data: { stayId: stay.stayId, amount: depositAmount },
       });
-      await tx.activeStayStatus.upsert({
-        where: { userId: stay.userId },
-        create: {
-          userId: stay.userId,
-          activeStay: true,
-          currentStayId: stay.stayId,
-          currentPropertyId: stay.propertyId,
-          currentRoomId: stay.roomId,
-          checkinDate: stay.checkinAt,
-        },
-        update: {
-          activeStay: true,
-          currentStayId: stay.stayId,
-          currentPropertyId: stay.propertyId,
-          currentRoomId: stay.roomId,
-          checkinDate: stay.checkinAt,
-          checkoutStage: 'NONE',
-        },
-      });
-      await tx.occupancy.create({
-        data: {
-          propertyId: meta.propertyId,
-          roomId: meta.roomId,
-          stayId: stay.stayId,
-          userId: meta.userId,
-          occupiedFrom: stay.checkinAt,
-          isActive: true,
-        },
-      });
-      if (meta.bedId) {
-        await tx.bed.update({
-          where: { bedId: meta.bedId },
-          data: { status: 'OCCUPIED' },
-        });
-      }
+      await this.recordActivation(tx, stay, meta, monthlyRent);
       return stay;
     });
+  }
+
+  private async recordActivation(
+    tx: Prisma.TransactionClient,
+    stay: Stay,
+    meta: CheckinMeta,
+    monthlyRent?: number,
+  ) {
+    await tx.activeStayStatus.upsert({
+      where: { userId: stay.userId },
+      create: {
+        userId: stay.userId,
+        activeStay: true,
+        currentStayId: stay.stayId,
+        currentPropertyId: stay.propertyId,
+        currentRoomId: stay.roomId,
+        checkinDate: stay.checkinAt,
+      },
+      update: {
+        activeStay: true,
+        currentStayId: stay.stayId,
+        currentPropertyId: stay.propertyId,
+        currentRoomId: stay.roomId,
+        checkinDate: stay.checkinAt,
+        checkoutStage: 'NONE',
+      },
+    });
+
+    await tx.occupancy.create({
+      data: {
+        propertyId: meta.propertyId,
+        roomId: meta.roomId,
+        stayId: stay.stayId,
+        userId: meta.userId,
+        occupiedFrom: stay.checkinAt,
+        isActive: true,
+      },
+    });
+
+    if (meta.bedId) {
+      await tx.bed.update({
+        where: { bedId: meta.bedId },
+        data: { status: 'OCCUPIED' },
+      });
+    }
+
+    if (monthlyRent && monthlyRent > 0) {
+      await tx.payment.create({
+        data: {
+          stayId: stay.stayId,
+          amount: monthlyRent,
+          paidAmount: 0,
+          paymentType: 'RENT',
+          status: 'PENDING',
+          dueAt: firstRentDueAfterCheckin(stay.checkinAt),
+        },
+      });
+    }
   }
 
   findStay(stayId: string) {
@@ -234,22 +195,7 @@ export class StayRepository {
   }
 
   requestCheckout(stayId: string) {
-    return this.prisma.$transaction(async (tx) => {
-      const stay = await tx.stay.findUnique({ where: { stayId } });
-      if (!stay) throw new NotFoundException('Stay not found');
-      await tx.activeStayStatus.update({
-        where: { userId: stay.userId },
-        data: { checkoutStage: 'REQUESTED' },
-      });
-      return tx.stay.update({
-        where: { stayId },
-        data: {
-          status: 'CHECKOUT_PENDING',
-          checkoutStage: 'REQUESTED',
-          checkoutRequestedAt: new Date(),
-        },
-      });
-    });
+    return this.prisma.$transaction((tx) => requestCurrentCheckout(tx, stayId));
   }
 
   completeCheckout(
@@ -294,7 +240,10 @@ export class StayRepository {
     };
 
     if (txClient) return run(txClient);
-    return this.prisma.$transaction(run);
+    return this.prisma.$transaction(async (tx) => {
+      await lockCurrentStay(tx, stayId);
+      return run(tx);
+    });
   }
 
   findMany(filters: {

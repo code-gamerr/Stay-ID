@@ -5,7 +5,7 @@
  * Usage: node scripts/generate-production-env.mjs
  */
 import { randomBytes } from 'node:crypto';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createInterface } from 'node:readline/promises';
@@ -20,11 +20,6 @@ function hex(n = 32) {
 
 function b64(n = 32) {
   return randomBytes(n).toString('base64');
-}
-
-function password(n = 18) {
-  // Readable but strong: base64url without padding
-  return randomBytes(n).toString('base64url');
 }
 
 const rl = createInterface({ input, output });
@@ -54,17 +49,12 @@ const databaseUrl = await ask(
   'Production DATABASE_URL (postgres…?sslmode=require): ',
   'postgresql://USER:PASSWORD@HOST:5432/stayid?sslmode=require',
 );
-const razorpayKeyId = await ask('Razorpay KEY_ID (rzp_live_… preferred): ', '');
-const razorpayKeySecret = await ask('Razorpay KEY_SECRET: ', '');
 const publishTenant = (await ask('Publish tenant web app? (y/N): ', 'n')).toLowerCase() === 'y';
 const tenantUrl = publishTenant
   ? await ask('Tenant app public URL (https://…): ', `${appUrl.replace(/\/$/, '')}`)
   : '';
 
 rl.close();
-
-const adminPass = password(20);
-const ownerPass = password(20);
 
 const lines = [
   '# nexStayIn production environment — DO NOT COMMIT',
@@ -88,16 +78,12 @@ const lines = [
   `SIGNUP_CREDENTIAL_SECRET=${hex(32)}`,
   '',
   'SIGNUP_PAYMENT_MODE=razorpay',
-  `RAZORPAY_KEY_ID=${razorpayKeyId}`,
-  `RAZORPAY_KEY_SECRET=${razorpayKeySecret}`,
+  'RAZORPAY_KEY_ID=',
+  'RAZORPAY_KEY_SECRET=',
   'RAZORPAY_WEBHOOK_SECRET=',
   '',
-  '# Bootstrap accounts — rotate after first login',
-  'SEED_DEMO_ACCOUNTS=true',
-  'SEED_ADMIN_EMAIL=admin@stayid.app',
-  `SEED_ADMIN_PASSWORD=${adminPass}`,
-  'SEED_OWNER_EMAIL=owner@stayid.app',
-  `SEED_OWNER_PASSWORD=${ownerPass}`,
+  '# Provide one-time bootstrap credentials only to the seed process',
+  'SEED_DEMO_ACCOUNTS=false',
   '',
   `TENANT_APP_PUBLISHED=${publishTenant ? 'true' : 'false'}`,
   publishTenant ? `TENANT_APP_URL=${tenantUrl.replace(/\/$/, '')}` : '# TENANT_APP_URL=',
@@ -113,34 +99,6 @@ const lines = [
   '',
 ];
 
-writeFileSync(outPath, lines.filter((l) => l !== undefined).join('\n') + '\n', 'utf8');
+writeFileSync(outPath, lines.filter((l) => l !== undefined).join('\n') + '\n', { encoding: 'utf8', mode: 0o600 });
 
-// Also write a local credentials note (gitignored via .env.*)
-const credsPath = resolve(root, 'docs/DEV_CREDENTIALS.production.local.md');
-writeFileSync(
-  credsPath,
-  [
-    '# Production bootstrap credentials (local only — gitignored)',
-    '',
-    'Generated with `.env.production`. **Rotate after first login.**',
-    '',
-    `| Role | Email | Password |`,
-    `| --- | --- | --- |`,
-    `| Admin | \`admin@stayid.app\` | \`${adminPass}\` |`,
-    `| Owner | \`owner@stayid.app\` | \`${ownerPass}\` |`,
-    '',
-    `Dashboard: ${appUrl.replace(/\/$/, '')}/login`,
-    `Admin: ${appUrl.replace(/\/$/, '')}/console/access`,
-    '',
-  ].join('\n'),
-  'utf8',
-);
-
-console.log(`\n✓ Wrote ${outPath}`);
-console.log(`✓ Wrote ${credsPath}`);
-console.log('\nNext:');
-console.log('  1. Fill any remaining placeholders in .env.production');
-console.log('  2. Copy settings into Azure App Service Configuration');
-console.log('  3. npm run package:azure');
-console.log('  4. Deploy zip, prisma db push, seed once');
-console.log('  5. Rotate admin/owner passwords after first login');
+console.log('Production template generated. Configure live Razorpay credentials privately before running npm run prod:check.');

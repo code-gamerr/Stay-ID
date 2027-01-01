@@ -21,6 +21,7 @@ import { GoogleSheetsService } from './google-sheets.service';
 import { PaymentService } from './payment.service';
 import { SubscriptionPlanService } from './subscription-plan.service';
 import type { RazorpayWebhookPayload } from '../types/razorpay-webhook';
+import { addSubscriptionPeriod } from '../../../shared/rent-due-date';
 
 const DELIVERY_TTL_HOURS = 24;
 
@@ -457,6 +458,10 @@ export class SignupService {
     const passwordHash = await bcrypt.hash(password, 12);
 
     const result = await this.prisma.$transaction(async (tx) => {
+      const periodStart = new Date();
+      const cycle = signup.billingCycle === SignupBillingCycle.ANNUAL ? 'ANNUAL' : 'MONTHLY';
+      const periodEnd = addSubscriptionPeriod(periodStart, cycle);
+
       const owner = await tx.owner.create({
         data: {
           fullName: signup.fullName,
@@ -464,6 +469,10 @@ export class SignupService {
           email: loginEmail,
           businessName: signup.businessName,
           isVerified: true,
+          subscriptionPlan: signup.plan,
+          subscriptionBillingCycle: cycle,
+          subscriptionPeriodStart: periodStart,
+          subscriptionPeriodEnd: periodEnd,
         },
       });
 

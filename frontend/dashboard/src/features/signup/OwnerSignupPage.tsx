@@ -14,7 +14,7 @@ import {
   startSignupPayment,
   verifySignupPayment,
 } from '../../api/signup';
-import { heroItem, heroStagger, landingEase } from '../marketing/landing-motion';
+import { heroItem, heroStagger } from '../marketing/landing-motion';
 
 const PLAN_MAP = {
   starter: 'STARTER' as const,

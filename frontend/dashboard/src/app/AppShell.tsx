@@ -5,6 +5,7 @@ export function AppShell() {
   const location = useLocation();
 
   const isDashboard =
+    location.pathname === '/dashboard-preview' ||
     location.pathname.startsWith('/owner') ||
     location.pathname.startsWith('/admin');
 

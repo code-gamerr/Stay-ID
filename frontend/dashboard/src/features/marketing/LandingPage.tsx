@@ -616,7 +616,7 @@ export function LandingPage() {
           </nav>
 
           <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2.5">
-            <a
+            {mobileAppDownloadUrl && (<a
               href={mobileAppDownloadUrl}
               {...(isDirectAppFileDownload
                 ? { download: 'nexStayIn.apk' as const }
@@ -625,7 +625,7 @@ export function LandingPage() {
             >
               <Download size={16} />
               Download app
-            </a>
+            </a>)}
             <Link
               to="/login"
               className="hidden rounded-full px-3 py-2 text-sm font-semibold text-stone-600 transition hover:bg-white/50 hover:text-violet-700 md:inline"
@@ -675,7 +675,7 @@ export function LandingPage() {
                     {l.label}
                   </button>
                 ))}
-                <a
+                {mobileAppDownloadUrl && (<a
                   href={mobileAppDownloadUrl}
                   {...(isDirectAppFileDownload
                     ? { download: 'nexStayIn.apk' as const }
@@ -685,7 +685,7 @@ export function LandingPage() {
                 >
                   <Download size={16} />
                   Download app
-                </a>
+                </a>)}
                 <Link
                   to="/login"
                   onClick={() => setMobileNavOpen(false)}
@@ -756,7 +756,7 @@ export function LandingPage() {
                   </motion.span>
                 </Link>
               </motion.div>
-              <motion.a
+              {mobileAppDownloadUrl && (<motion.a
                 href={mobileAppDownloadUrl}
                 {...(isDirectAppFileDownload
                   ? { download: 'nexStayIn.apk' as const }
@@ -767,7 +767,7 @@ export function LandingPage() {
               >
                 <Download size={18} />
                 Download app
-              </motion.a>
+              </motion.a>)}
               <motion.button
                 type="button"
                 onClick={() => scrollTo('#pricing')}
@@ -1255,7 +1255,7 @@ export function LandingPage() {
                   <ArrowRight size={16} />
                 </Link>
               </motion.div>
-              <motion.a
+              {mobileAppDownloadUrl && (<motion.a
                 href={mobileAppDownloadUrl}
                 {...(isDirectAppFileDownload
                   ? { download: 'nexStayIn.apk' as const }
@@ -1266,7 +1266,7 @@ export function LandingPage() {
               >
                 <Download size={16} />
                 Download app
-              </motion.a>
+              </motion.a>)}
               <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.98 }}>
                 <button
                   type="button"
@@ -1359,7 +1359,7 @@ export function LandingPage() {
                   </button>
                 </li>
                 <li>
-                  <a
+                  {mobileAppDownloadUrl && (<a
                     href={mobileAppDownloadUrl}
                     {...(isDirectAppFileDownload
                       ? { download: 'nexStayIn.apk' as const }
@@ -1367,7 +1367,7 @@ export function LandingPage() {
                     className="transition hover:text-white"
                   >
                     Download app
-                  </a>
+                  </a>)}
                 </li>
               </ul>
             </div>

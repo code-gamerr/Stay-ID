@@ -11,7 +11,7 @@ import { ensureAccessToken } from '../../lib/auth-session';
 import { getApiErrorMessage } from '../../lib/register-tenant';
 import { logoutSession } from '../../lib/logout';
 import { useSessionStore } from '../../store/session';
-import { floatOrb, heroItem, heroStagger, landingEase } from '../marketing/landing-motion';
+import { floatOrb, heroItem, heroStagger } from '../marketing/landing-motion';
 
 type AuthResponse = {
   accessToken: string;

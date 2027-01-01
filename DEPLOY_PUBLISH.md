@@ -11,8 +11,7 @@ Read this before deploying. **MedMX Labs is not touched.**
 | **Admin console** | Platform admin at `/console/access` and `/admin/*` |
 | **PostgreSQL schema** | All tables via Prisma — fresh `stayid` database on Azure |
 | **Platform seed** | Roles, permissions, subscription plans, amenity catalog, complaint categories |
-| **Bootstrap admin** | `admin.dev@stayid-temp.local` (from Azure `SEED_ADMIN_*` settings) |
-| **Bootstrap owner** | `owner.dev@stayid-temp.local` + demo property (from Azure `SEED_OWNER_*`, `SEED_DEMO_ACCOUNTS=true`) |
+| **Bootstrap admin** | Optional one-time seed process with unique credentials |
 
 Single App Service serves API + dashboard when `SERVE_WEB=true`.
 
@@ -22,11 +21,11 @@ Single App Service serves API + dashboard when `SERVE_WEB=true`.
 |----------|--------|
 | **`docs/` folder** | Internal documentation only — not in deploy zip |
 | **`frontend/tenant/`** | Tenant app under development — not built or deployed |
-| **Other dev-only accounts** | Only the two bootstrap logins above are seeded — no extra test data |
+| **Other dev-only accounts** | Demo owner seeding is disabled in production |
 | **`TENANT_OTP_DEV_CODE`** | Blocked in production boot validation |
 | **Tenant app invites** | Hidden in UI; API returns error until `TENANT_APP_PUBLISHED=true` |
-| **Swagger `/api/docs`** | Disabled unless `SWAGGER_ENABLED=true` |
-| **Admin DB browser** | Disabled unless `ADMIN_DB_BROWSER_ENABLED=true` |
+| **Swagger `/api/docs`** | Disabled in production |
+| **Admin DB browser** | Disabled in production |
 | **Local `.env`** | Secrets configured in Azure App Service settings only |
 | **MedMX Labs** | Separate App Service / database — zero shared resources |
 
@@ -52,12 +51,12 @@ startup.sh            # Azure Linux startup helper
 1. [ ] Create **new** Azure resource group (not MedMX)
 2. [ ] Create **new** PostgreSQL database `stayid`
 3. [ ] Create **new** App Service `stayid-api-prod`
-4. [ ] Run `npm run db:purge-dev` on local DB if cleaning dev data
+4. [ ] Run `npm run prod:check` and resolve any configuration errors.
 5. [ ] Run `npm run package:azure`
 6. [ ] Set Azure app settings from `azure/app-settings.template.env`
-7. [ ] Deploy zip + `prisma db push` + `db:seed` on production DB
+7. [ ] Deploy the zip, apply the schema and [stay integrity indexes](docs/STAY_INTEGRITY.md), then seed a new database once.
 8. [ ] Verify `/api/v1/health` and `/login`
-9. [ ] Log in: admin at `/console/access`, owner at `/login` (passwords from `docs/DEV_CREDENTIALS.production.local.md` after `npm run prod:secrets`)
+9. [ ] Verify admin access at `/console/access` and remove any one-time credentials. See [production setup](docs/PRODUCTION.md).
 
 ## Commands
 

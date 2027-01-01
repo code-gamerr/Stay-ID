@@ -244,6 +244,14 @@ Integration guides:
 
 ---
 
+## Local load balancing
+
+Run `npm run dev:balanced` instead of `npm run dev` to start both Vite apps and two API workers. Use `npm run api:balanced` for the API alone. Stop any existing server on the same ports first. These commands compile the API once. Restart after backend changes.
+
+Node distributes new TCP connections on loopback port 3000 across workers. Keep-alive requests can share one worker. Set `STAY_API_WORKERS` from 1 to 8 to change the count. Only slot 1 schedules reminders. The launcher replaces crashed workers with bounded retries. It does not replay interrupted requests or detect a hung worker.
+
+Run `curl -i http://127.0.0.1:3000/api/v1/health` repeatedly with fresh connections and inspect `X-Stay-Worker`. Rate limits and metrics are per process, and each worker has its own database pool. This local launcher does not change Azure startup.
+
 ## Local URLs
 
 | What | URL |
@@ -350,7 +358,7 @@ Admins can still create owners manually under **Admin → PG owners**.
 | `npm run db:init:trust` | Same with trust auth variant |
 | `npm run build` | Production build (all workspaces) |
 | `npm run lint` | ESLint across workspaces |
-| `npm run test` | Backend Jest tests |
+| `npm run test` | Backend and shared web Jest tests |
 
 Backend-only (from `stayid-backend/` or via workspace):
 
@@ -401,11 +409,23 @@ npm run db:seed
 
 ## Testing
 
+Run these checks from the repository root after installing the workspace dependencies. Mobile has a separate lockfile and needs its own install with `npm ci --prefix mobile`.
+
 ```bash
-npm run test
+npm test
+npm run lint
+npm run build
+npm --prefix mobile run typecheck
 ```
 
-Runs Jest unit tests in `stayid-backend`. Add integration/e2e tests as the project grows.
+Jest runs the backend and shared web suites. They cover permission checks, reservation charges, activation, HTTP retries and check-in totals. The contract tests compare the dashboard preview against the API calculation. The repository tests use a mocked Prisma transaction client. They verify which writes share the callback. The [PostgreSQL suite](docs/STAY_INTEGRITY.md) verifies rollback and concurrent bookings against a disposable database. It does not call external payment providers.
+
+### Where to make changes
+
+- Keep web transport and response handling in [frontend/shared/web-api.ts](frontend/shared/web-api.ts). Each app supplies its own public routes, session store and expiry redirect in `src/lib/api.ts`. Mobile uses its own refresh-token storage.
+- Both web apps import the shared toast provider, query defaults and font stacks from [frontend/shared](frontend/shared). The tenant portal opts into top placement. Keep app-specific color palettes in the respective Tailwind configs.
+- [StayRepository](stayid-backend/src/modules/stay/repositories/stay.repository.ts) writes reservation charges and activates stays. Direct and reserved activation share the occupancy, active status, bed and first-rent writes. The service handles audit and tenant lifecycle calls after the transaction commits.
+- `npm run build` builds all three workspaces. The Azure package includes only the API and dashboard. Deploy `frontend/tenant/dist` separately with the tenant API URL configured at build time.
 
 ---
 
@@ -421,7 +441,7 @@ High-level checklist:
 1. Set `NODE_ENV=production` and strong secrets (see [`docs/PRODUCTION.md`](docs/PRODUCTION.md)).
 2. Restrict `CORS_ORIGIN` to your production front-end origins.
 3. Build with `npm run build:prod` (sets `VITE_API_URL` in `.env` before building).
-4. Apply schema: `npx prisma db push` or migrations against production DB.
+4. Apply the Prisma schema and [stay integrity indexes](docs/STAY_INTEGRITY.md) before enabling writes.
 5. Run seed **once** for admin bootstrap, then rotate passwords.
 6. Start API: `npm run start:prod` (entry: `stayid-backend/dist/main.js`).
 7. Optionally `SERVE_WEB=true` to serve dashboard from API; otherwise use CDN/nginx for `frontend/dashboard/dist`.

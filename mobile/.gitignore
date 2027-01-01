@@ -48,3 +48,7 @@ dist-check/
 # local release artifacts
 *.apk
 *.aab
+
+# Never upload local signing material
+*.keystore
+credentials.json

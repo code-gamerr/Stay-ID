@@ -65,18 +65,19 @@ npm run android    # open on Android emulator
 npm run typecheck  # tsc --noEmit
 ```
 
-## Build Android APK
+## Android releases
 
-```bash
-npx expo prebuild --platform android
-cd android
-# Windows MAX_PATH tip: if CMake fails (>260 chars), copy the project to a short
-# path like C:\s\m, npm install there, then run gradlew from that copy.
-gradlew.bat assembleRelease
+Use the existing EAS production project and remote signing credentials. Verify the account and project before triggering an upload. Do not create a second signing identity for an existing app.
+
+```sh
+eas whoami
+eas project:info
+npm run build:apk
 ```
 
-Output: `android/app/build/outputs/apk/release/app-release.apk`  
-Copy to `frontend/dashboard/public/downloads/nexStayIn.apk` for the website download button.
+Verify the returned APK with Android SDK `apksigner verify --print-certs`. Compare its signer fingerprint to the approved release certificate. A debug-installed client may require uninstalling before installing the signed version, which clears local app data.
+
+Set `VITE_MOBILE_APP_DOWNLOAD_URL` to the approved HTTPS download or store URL at web build time. The dashboard hides the download links when this is unset.
 
 ## Auth flow (mirrors the web tenant app)
 

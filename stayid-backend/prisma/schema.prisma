@@ -335,6 +335,11 @@ model Owner {
   about        String?
   gstNumber    String?    @unique @map("gst_number")
   isVerified   Boolean    @default(false) @map("is_verified")
+  /** Live platform subscription copied from signup provisioning. */
+  subscriptionPlan           String?   @map("subscription_plan")
+  subscriptionBillingCycle   String?   @map("subscription_billing_cycle")
+  subscriptionPeriodStart    DateTime? @map("subscription_period_start") @db.Timestamptz(6)
+  subscriptionPeriodEnd      DateTime? @map("subscription_period_end") @db.Timestamptz(6)
   createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt    DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
   properties   Property[]

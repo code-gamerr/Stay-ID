@@ -9,6 +9,8 @@
   ],
   "scripts": {
     "dev": "concurrently -n api,web,tenant -c blue,green,magenta \"npm run dev:api\" \"npm run dev:dashboard\" \"npm run dev:tenant\"",
+    "dev:balanced": "concurrently -k -n api,web,tenant \"npm run api:balanced\" \"npm run dev:dashboard\" \"npm run dev:tenant\"",
+    "api:balanced": "npm --workspace @stayid/backend run build && node scripts/local-api-cluster.mjs",
     "dev:api": "npm --workspace @stayid/backend run start:dev",
     "env:setup": "node scripts/ensure-root-env.mjs",
     "setup": "node scripts/setup-backend.mjs",
@@ -23,12 +25,23 @@
     "prod:secrets": "node scripts/generate-production-env.mjs",
     "prod:check": "node scripts/check-production-env.mjs",
     "db:purge-dev": "node scripts/with-root-env.mjs --cwd stayid-backend -- npx ts-node --transpile-only prisma/purge-dev-data.ts",
-    "start:prod": "node scripts/with-root-env.mjs --cwd stayid-backend -- node dist/main.js",
-    "lint": "npm --workspaces run lint",
+    "start:prod": "node scripts/with-root-env.mjs --production --cwd stayid-backend -- node dist/main.js",
+    "lint": "npm --workspaces run lint && eslint \"frontend/shared/**/*.{ts,tsx}\"",
     "test": "npm --workspace @stayid/backend run test"
   },
   "devDependencies": {
-    "concurrently": "^9.0.1"
+    "@typescript-eslint/eslint-plugin": "^8.77.0",
+    "@typescript-eslint/parser": "^8.77.0",
+    "concurrently": "^9.0.1",
+    "deepmerge-ts": "8.0.3",
+    "effect": "3.22.6",
+    "eslint": "^8.57.1"
+  },
+  "overrides": {
+    "effect": "3.22.6",
+    "deepmerge-ts": "8.0.3",
+    "semver@7": "7.8.6",
+    "minimatch@>=7 <11": "11.0.23",
+    "glob@>=9 <14": "14.0.9"
   }
 }
-

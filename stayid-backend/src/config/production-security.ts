@@ -96,10 +96,9 @@ export function validateProductionSecurityConfig() {
   }
 
   const paymentMode = process.env.SIGNUP_PAYMENT_MODE?.toLowerCase() ?? 'razorpay';
-  if (paymentMode === 'mock') {
-    errors.push('SIGNUP_PAYMENT_MODE=mock is not allowed in production');
-  }
-  if (paymentMode === 'razorpay') {
+  if (paymentMode !== 'razorpay') {
+    errors.push('Production requires Razorpay');
+  } else {
     const keyId = process.env.RAZORPAY_KEY_ID?.trim() ?? '';
     const keySecret = process.env.RAZORPAY_KEY_SECRET?.trim() ?? '';
     if (!keyId || looksLikePlaceholderKey(keyId)) {
@@ -108,11 +107,7 @@ export function validateProductionSecurityConfig() {
     if (!keySecret || looksLikePlaceholderKey(keySecret)) {
       errors.push('RAZORPAY_KEY_SECRET is required when SIGNUP_PAYMENT_MODE=razorpay');
     }
-    if (keyId.startsWith('rzp_test_')) {
-      logger.warn(
-        'RAZORPAY_KEY_ID is a TEST key (rzp_test_*). Use live keys (rzp_live_*) for real payments.',
-      );
-    }
+    if (!/^rzp_live_[a-z0-9]+$/i.test(keyId)) errors.push('Live Razorpay key ID required');
   }
 
   const databaseUrl = process.env.DATABASE_URL?.trim() ?? '';
@@ -122,18 +117,12 @@ export function validateProductionSecurityConfig() {
     errors.push('DATABASE_URL must point at managed production Postgres (not localhost)');
   }
 
-  if (process.env.SWAGGER_ENABLED === 'true') {
-    logger.warn('SWAGGER_ENABLED=true — protect /api/docs in production');
+  if (process.env.SWAGGER_ENABLED === 'true' || process.env.ADMIN_DB_BROWSER_ENABLED === 'true') {
+    errors.push('Disable the database browser and API documentation in production');
   }
-
-  if (process.env.ADMIN_DB_BROWSER_ENABLED === 'true') {
-    logger.warn('ADMIN_DB_BROWSER_ENABLED=true — admin DB browser is active in production');
-  }
-
-  if (process.env.SEED_DEMO_ACCOUNTS === 'true') {
-    logger.warn(
-      'SEED_DEMO_ACCOUNTS=true — rotate SEED_ADMIN_PASSWORD / SEED_OWNER_PASSWORD immediately after first seed',
-    );
+  if (process.env.SEED_DEMO_ACCOUNTS === 'true') errors.push('Disable demo seeding in production');
+  if (process.env.SEED_ADMIN_PASSWORD || process.env.SEED_OWNER_PASSWORD) {
+    errors.push('Remove bootstrap passwords from runtime settings');
   }
 
   if (errors.length) {

@@ -1,4 +1,5 @@
 import type { Prisma } from '@prisma/client';
+import { firstRentDueAfterCheckin } from '../../shared/rent-due-date';
 import { effectivePaidAmount, pendingPaymentAmount, resolvePaymentStatus } from './payment-amounts';
 
 type RoomRates = {
@@ -60,7 +61,11 @@ export async function syncBillingAfterRoomTransfer(
     }
 
     if (newRoom.monthlyRent > 0 && rentPayments.length === 0) {
-      const nextDue = new Date(new Date().getFullYear(), new Date().getMonth() + 1, 5);
+      const stay = await tx.stay.findUnique({
+        where: { stayId },
+        select: { checkinAt: true },
+      });
+      const nextDue = firstRentDueAfterCheckin(stay?.checkinAt ?? new Date());
       await tx.payment.create({
         data: {
           stayId,

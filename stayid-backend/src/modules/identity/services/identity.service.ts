@@ -20,6 +20,7 @@ import {
   pendingPaymentAmount,
 } from '../../stay/payment-amounts';
 import { paymentTypeLabel } from '../../stay/payment-type-label';
+import { nextRentDueDate } from '../../../shared/rent-due-date';
 import { IdentityRepository } from '../repositories/identity.repository';
 import { RegisterTenantDto } from '../dto/register-tenant.dto';
 import { UpdateTenantDto } from '../dto/update-tenant.dto';
@@ -154,7 +155,12 @@ export class IdentityService {
     });
 
     const now = new Date();
-    const nextDue = new Date(now.getFullYear(), now.getMonth() + 1, 5);
+    const pendingRentDue = (activeStay?.payments ?? []).find(
+      (p) => p.paymentType === 'RENT' && p.dueAt,
+    )?.dueAt;
+    const nextDue =
+      pendingRentDue ??
+      (activeStay ? nextRentDueDate(activeStay.checkinAt, now, { includeToday: true }) : null);
     const monthlyRent =
       activeStay && Number(activeStay.room.monthlyRent) > 0
         ? Number(activeStay.room.monthlyRent)
@@ -206,7 +212,7 @@ export class IdentityService {
           }
         : null,
       next_month:
-        activeStay && monthlyRent > 0
+        activeStay && monthlyRent > 0 && nextDue
           ? {
               amount: monthlyRent,
               monthly_rent: monthlyRent,

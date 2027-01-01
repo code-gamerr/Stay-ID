@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { AutomationTrigger, NotificationChannel } from '@prisma/client';
+import { AutomationTrigger, NotificationChannel, Prisma } from '@prisma/client';
 import { PrismaService } from '../../database/prisma.service';
 
 export type DispatchNotificationInput = {
@@ -26,6 +26,69 @@ export class NotificationDispatchService {
     if (kind === 'checkout') return settings.notifyCheckout;
     if (kind === 'payment') return settings.notifyPaymentOverdue;
     return settings.notifyFraud;
+  }
+
+  async notifyTenant(input: {
+    userId: string;
+    title: string;
+    body: string;
+    payload?: Record<string, unknown>;
+  }) {
+    try {
+      await this.prisma.tenantInAppNotification.create({
+        data: {
+          userId: input.userId,
+          title: input.title,
+          body: input.body,
+          payload: (input.payload ?? {}) as Prisma.InputJsonValue,
+        },
+      });
+    } catch (err) {
+      this.logger.warn(`Tenant notification failed: ${(err as Error).message}`);
+    }
+  }
+
+  async notifyOwnerInApp(input: {
+    ownerId: string;
+    title: string;
+    body: string;
+    payload?: Record<string, unknown>;
+  }) {
+    try {
+      await this.prisma.ownerInAppNotification.create({
+        data: {
+          ownerId: input.ownerId,
+          title: input.title,
+          body: input.body,
+          payload: (input.payload ?? {}) as Prisma.InputJsonValue,
+        },
+      });
+    } catch (err) {
+      this.logger.warn(`Owner notification failed: ${(err as Error).message}`);
+    }
+  }
+
+  async hasReminder(params: {
+    audience: 'tenant' | 'owner';
+    subjectId: string;
+    reminderKey: string;
+  }): Promise<boolean> {
+    if (params.audience === 'tenant') {
+      const row = await this.prisma.tenantInAppNotification.findFirst({
+        where: {
+          userId: params.subjectId,
+          payload: { path: ['reminderKey'], equals: params.reminderKey },
+        },
+      });
+      return Boolean(row);
+    }
+    const row = await this.prisma.ownerInAppNotification.findFirst({
+      where: {
+        ownerId: params.subjectId,
+        payload: { path: ['reminderKey'], equals: params.reminderKey },
+      },
+    });
+    return Boolean(row);
   }
 
   async dispatch(input: DispatchNotificationInput) {

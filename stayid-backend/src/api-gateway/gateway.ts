@@ -88,6 +88,9 @@ export function configureGateway(app: INestApplication) {
   );
   // Helmet 7 types omit permissionsPolicy; set feature policy explicitly.
   app.use((_req: Request, res: Response, next: NextFunction) => {
+    if (!isProd && process.env.STAY_LOCAL_SLOT) {
+      res.setHeader('X-Stay-Worker', process.env.STAY_LOCAL_SLOT);
+    }
     res.setHeader(
       'Permissions-Policy',
       'camera=(self), microphone=(), geolocation=(), payment=(self), usb=(), interest-cohort=()',

@@ -1,3 +1,5 @@
+import { confirmReceipt } from '../../stay/confirm-receipt';
+import { requestCurrentCheckout } from '../../stay/checkout-transition';
 import {
   BadRequestException,
   ForbiddenException,
@@ -600,16 +602,7 @@ export class TenantService {
     const pending = pendingPaymentAmount(paymentRow);
     const newPaid = Math.min(total, effectivePaidAmount(paymentRow) + pending);
 
-    await this.prisma.payment.update({
-      where: { paymentId },
-      data: {
-        paidAmount: newPaid,
-        status: resolvePaymentStatus(total, newPaid),
-        paidAt: new Date(),
-        reference: body.razorpayPaymentId,
-      },
-    });
-    await this.notifyPaymentReceived(identityUserId, paymentId, pending);
+    await confirmReceipt(this.prisma, identityUserId, paymentRow, newPaid, body.razorpayPaymentId);
 
     return {
       payment_id: paymentId,
@@ -654,15 +647,7 @@ export class TenantService {
     if (paid && paymentRow.status !== 'PAID') {
       const total = Number(paymentRow.amount);
       const newPaid = Math.min(total, effectivePaidAmount(paymentRow) + received);
-      await this.prisma.payment.update({
-        where: { paymentId },
-        data: {
-          paidAmount: newPaid,
-          status: resolvePaymentStatus(total, newPaid),
-          paidAt: new Date(),
-        },
-      });
-      await this.notifyPaymentReceived(identityUserId, paymentRow.paymentId, newPaid);
+      await confirmReceipt(this.prisma, identityUserId, paymentRow, newPaid);
     }
 
     const refreshed = await this.prisma.payment.findUnique({ where: { paymentId } });
@@ -692,11 +677,7 @@ export class TenantService {
     }
 
     const total = Number(paymentRow.amount);
-    await this.prisma.payment.update({
-      where: { paymentId },
-      data: { paidAmount: total, status: 'PAID', paidAt: new Date() },
-    });
-    await this.notifyPaymentReceived(identityUserId, paymentId, total);
+    await confirmReceipt(this.prisma, identityUserId, paymentRow, total);
     return { payment_id: paymentId, status: 'PAID' };
   }
 
@@ -708,17 +689,6 @@ export class TenantService {
     return this.identity.updateTenant(identityUserId, body);
   }
 
-  private async notifyPaymentReceived(userId: string, paymentId: string, amount: number) {
-    await this.prisma.tenantInAppNotification.create({
-      data: {
-        userId,
-        title: 'Payment received',
-        body: `₹${amount.toLocaleString('en-IN')} payment was recorded successfully.`,
-        payload: { paymentId, amount },
-      },
-    });
-  }
-
   async requestCheckout(authUserId: string) {
     const { identityUserId } = await this.resolveContext(authUserId);
     const stay = await this.getActiveStay(identityUserId);
@@ -727,20 +697,7 @@ export class TenantService {
       throw new BadRequestException('Check-out has already been requested');
     }
 
-    await this.prisma.$transaction(async (tx) => {
-      await tx.activeStayStatus.update({
-        where: { userId: identityUserId },
-        data: { checkoutStage: 'REQUESTED' },
-      });
-      await tx.stay.update({
-        where: { stayId: stay.stayId },
-        data: {
-          status: 'CHECKOUT_PENDING',
-          checkoutStage: 'REQUESTED',
-          checkoutRequestedAt: new Date(),
-        },
-      });
-    });
+    await this.prisma.$transaction((tx) => requestCurrentCheckout(tx, stay.stayId));
 
     await this.notifications.dispatch({
       ownerId: stay.property.ownerId,

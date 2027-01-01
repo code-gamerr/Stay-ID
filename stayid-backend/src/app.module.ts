@@ -22,6 +22,7 @@ import { CommunicationModule } from './modules/communication/communication.modul
 import { AuditModule } from './modules/audit/audit.module';
 import { SignupModule } from './modules/signup/signup.module';
 import { TenantModule } from './modules/tenant/tenant.module';
+import { RemindersModule } from './modules/reminders/reminders.module';
 import { HealthController } from './api-gateway/routes/health.controller';
 import { JwtAuthGuard } from './modules/auth/guards/jwt-auth.guard';
 import { RoleGuard } from './modules/auth/guards/role.guard';
@@ -50,6 +51,7 @@ import { RoleGuard } from './modules/auth/guards/role.guard';
     AuditModule,
     SignupModule,
     TenantModule,
+    RemindersModule,
   ],
   controllers: [HealthController],
   providers: [

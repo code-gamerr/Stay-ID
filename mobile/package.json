@@ -43,7 +43,18 @@
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
     "prebuild:android": "expo prebuild --platform android",
-    "build:apk": "cd android && gradlew.bat assembleRelease"
+    "build:apk": "eas build --platform android --profile production"
   },
-  "private": true
+  "private": true,
+  "overrides": {
+    "@expo/fingerprint": {
+      "minimatch": "11.0.23"
+    },
+    "@expo/ngrok": {
+      "uuid": "11.1.1"
+    },
+    "metro": "0.84.5",
+    "metro-config": "0.84.5",
+    "metro-transform-worker": "0.84.5"
+  }
 }

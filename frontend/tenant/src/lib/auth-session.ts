@@ -3,7 +3,7 @@ import { useSessionStore } from '../store/session';
 
 const baseURL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000/api/v1';
 
-export async function refreshAccessToken() {
+async function requestRefresh() {
   try {
     const { data } = await axios.post(`${baseURL}/auth/refresh`, {}, { withCredentials: true });
     const payload = (data?.data ?? data) as {
@@ -27,4 +27,13 @@ export async function refreshAccessToken() {
   } catch {
     return null;
   }
+}
+
+let refreshInFlight: ReturnType<typeof requestRefresh> | undefined;
+
+// Concurrent 401 responses must reuse the same refresh token exchange.
+export function refreshAccessToken() {
+  return (refreshInFlight ??= requestRefresh().finally(() => {
+    refreshInFlight = undefined;
+  }));
 }

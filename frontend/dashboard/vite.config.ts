@@ -1,9 +1,16 @@
+import { existsSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
 /** Load `VITE_*` from the monorepo root `.env` (single env file). */
 const repoRoot = resolve(__dirname, '../..');
+
+// Android distribution is managed through a verified external release URL.
+const downloads = resolve(__dirname, 'public/downloads');
+if (existsSync(downloads) && readdirSync(downloads).some(file => /\.(apk|aab)$/i.test(file))) {
+  throw new Error('Remove bundled Android binaries and configure VITE_MOBILE_APP_DOWNLOAD_URL instead.');
+}
 
 export default defineConfig({
   envDir: repoRoot,

@@ -1,3 +1,10 @@
+import type { ReactNode } from 'react';
+import {
+  LayoutDashboard, Users, DoorOpen, Wallet, Building2, UserPlus, Clock3, LogIn, BedDouble,
+  ChartPie, LampDesk, Receipt, Banknote, ChartColumn, Settings, History, Shield, Bell,
+  MessagesSquare, Wrench, MessageCircleWarning, Zap, ShieldAlert, UserCog, Hotel, ArrowUpRight,
+  type LucideIcon,
+} from 'lucide-react';
 import { useState, useMemo, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -34,6 +41,16 @@ function PageTitle() {
   );
 }
 
+const navigationIcons: Record<string, LucideIcon> = {
+  '': LayoutDashboard, tenants: Users, 'check-in': LogIn, payments: Wallet, properties: Building2,
+  'tenants/register': UserPlus, 'pending-checkins': Clock3, checkout: DoorOpen, rooms: Hotel,
+  beds: BedDouble, occupancy: ChartPie, amenities: LampDesk, 'payment-summary': ChartColumn,
+  'tokens-deposits': Banknote, receipts: Receipt, complaints: MessageCircleWarning, maintenance: Wrench,
+  automation: Zap, notifications: Bell, communication: MessagesSquare, 'stay-history': History,
+  reports: ChartColumn, 'fraud-report': ShieldAlert, 'account/profile': Settings,
+  'account/security': Shield, 'account/sub-owners': UserCog,
+};
+
 function NavItemLink({
   item,
   onNavigate,
@@ -43,7 +60,8 @@ function NavItemLink({
   onNavigate?: () => void;
   pathname: string;
 }) {
-  const active = isOwnerNavItemActive(item, pathname);
+  const active = isOwnerNavItemActive(item, pathname === '/dashboard-preview' ? '/owner' : pathname);
+  const Icon = navigationIcons[item.to.slice(7)] ?? LayoutDashboard;
   return (
     <li>
       <NavLink
@@ -54,7 +72,7 @@ function NavItemLink({
           'group relative flex items-center justify-between rounded-xl px-3 py-2.5 text-sm transition-all duration-200',
           active
             ? 'font-semibold text-teal-50'
-            : 'text-slate-400 hover:bg-white/[0.06] hover:text-slate-100',
+            : 'text-slate-300 hover:bg-white/[0.06] hover:text-slate-100',
         )}
       >
         {() => (
@@ -62,11 +80,11 @@ function NavItemLink({
             {active && (
               <motion.span
                 layoutId="owner-nav-indicator"
-                className="absolute inset-0 rounded-xl bg-brand/25 ring-1 ring-brand/35"
+                className="absolute inset-0 rounded-xl bg-[#147968]"
                 transition={{ type: 'spring', stiffness: 380, damping: 30 }}
               />
             )}
-            <span className="relative flex items-center gap-2">{item.label}</span>
+            <span className="relative flex items-center gap-3"><Icon size={17} strokeWidth={1.8} />{item.label}</span>
             {item.badge != null && (
               <span className="relative rounded-full bg-brand px-2 py-0.5 text-[10px] font-bold text-white shadow-glow shadow-brand-glow">
                 {item.badge}
@@ -99,7 +117,7 @@ function SidebarNav({
           animate={{ opacity: 1, x: 0 }}
           transition={{ ease }}
         >
-          <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-widest text-slate-500">Main</p>
+          <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-widest text-slate-400">Main</p>
           <ul className="space-y-0.5">
             {primaryItems.map((item) => (
               <NavItemLink key={item.to} item={item} onNavigate={onNavigate} pathname={pathname} />
@@ -117,7 +135,7 @@ function SidebarNav({
           transition={{ delay: si * 0.04, ease }}
         >
           {section.title && (
-            <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-widest text-slate-500">
+            <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-widest text-slate-400">
               {section.title}
             </p>
           )}
@@ -177,11 +195,9 @@ function OwnerLogoutButton({ onDone, className }: { onDone?: () => void; classNa
 }
 
 export function OwnerShellLayout() {
-  const [mobileOpen, setMobileOpen] = useState(false);
   const [propertyModalOpen, setPropertyModalOpen] = useState(false);
   const navigate = useNavigate();
   const { pathname, state: locationState } = useLocation();
-  const theme = useOwnerThemeStore((s) => s.theme);
   const email = useSessionStore((s) => s.email);
   const isSubOwner = useSessionStore((s) => s.isSubOwner);
   const navAccess = useSessionStore((s) => s.navAccess);
@@ -283,25 +299,96 @@ export function OwnerShellLayout() {
   }, [pathname, effectiveIsSubOwner, effectiveNavAccess, navigate]);
 
   return (
-    <div className="owner-app flex h-screen overflow-hidden bg-mesh-owner bg-paper" data-theme={theme}>
+    <>
+      <OwnerFrame
+        sectionsWithBadges={sectionsWithBadges}
+        effectiveNavAccess={effectiveNavAccess}
+        effectiveIsSubOwner={effectiveIsSubOwner}
+        account={
+          <>
+              <OwnerNotificationBell />
+              <div className="hidden max-w-[180px] text-right md:block">
+                {properties.data && properties.data.length > 1 && !effectiveIsSubOwner ? (
+                  <select
+                    value={selectedPropertyId ?? activeProperty?.propertyId ?? ''}
+                    onChange={(e) => setSelectedProperty(e.target.value, rememberProperty)}
+                    className="max-w-full truncate rounded-lg border border-line bg-surface px-2 py-1 text-sm font-semibold text-ink"
+                  >
+                    {properties.data.map((p) => (
+                      <option key={p.propertyId} value={p.propertyId}>
+                        {p.propertyName}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <p className="truncate text-sm font-semibold text-ink">{propertyLabel}</p>
+                )}
+                <p className="truncate text-xs text-ink-muted">{email ?? me.data?.email ?? 'Signed in'}</p>
+              </div>
+              <span className="hidden h-10 w-10 items-center justify-center rounded-full bg-brand-soft font-bold uppercase text-brand-dark sm:flex">
+                {(email || propertyLabel).slice(0, 1)}
+              </span>
+          </>
+        }
+      >
+        <AnimatedOutlet />
+      </OwnerFrame>
+      <PropertySelectModal
+        open={propertyModalOpen}
+        properties={(properties.data ?? []).map((p) => ({
+          propertyId: p.propertyId,
+          propertyName: p.propertyName,
+        }))}
+        onConfirm={(propertyId, remember) => {
+          setSelectedProperty(propertyId, remember);
+          setPropertyModalOpen(false);
+        }}
+      />
+    </>
+  );
+}
+
+function PreviewLogin() {
+  return <NavLink className="flex items-center justify-center gap-2 py-2 text-sm text-white" to="/login">Owner sign in <ArrowUpRight size={16} /></NavLink>;
+}
+
+export function OwnerFrame({
+  sectionsWithBadges = ownerNavSections,
+  effectiveNavAccess,
+  effectiveIsSubOwner = false,
+  account,
+  children,
+  preview = false,
+}: {
+  sectionsWithBadges?: typeof ownerNavSections;
+  effectiveNavAccess?: string[];
+  effectiveIsSubOwner?: boolean;
+  account: ReactNode;
+  children: ReactNode;
+  preview?: boolean;
+}) {
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const theme = useOwnerThemeStore((s) => s.theme);
+  return (
+    <div className="owner-app flex h-screen overflow-hidden bg-paper" data-theme={theme}>
       <motion.aside
-        className="hidden w-[272px] shrink-0 flex-col overflow-hidden bg-gradient-to-b from-[#152526] via-[#122022] to-[#0e1819] lg:flex"
+        className="hidden w-[240px] shrink-0 flex-col overflow-hidden bg-[#102e2c] lg:flex"
         {...slideSidebar}
       >
         <div className="shrink-0 border-b border-white/10 px-5 py-6">
           <div className="flex items-center gap-3">
-            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#f4f7fb] p-1.5 shadow-sm ring-1 ring-white/15">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#f4f7fb] p-1.5 shadow-sm ring-1 ring-white/15">
               <BrandLogo className="h-full w-full object-contain" />
             </div>
             <div className="min-w-0">
               <p className="truncate font-display text-lg font-bold tracking-tight text-slate-100">nexStayIn</p>
-              <p className="text-[11px] text-slate-400">Safe stays · Trusted tenants</p>
+              <p className="text-[11px] text-slate-400">Owner workspace</p>
             </div>
           </div>
         </div>
         <SidebarNav sections={sectionsWithBadges} />
         <div className="shrink-0 border-t border-white/10 p-4">
-          <OwnerLogoutButton />
+          {preview ? <PreviewLogin /> : <OwnerLogoutButton />}
         </div>
       </motion.aside>
 
@@ -332,6 +419,7 @@ export function OwnerShellLayout() {
                   </p>
                 </div>
                 <button
+                  aria-label="Close menu"
                   type="button"
                   onClick={() => setMobileOpen(false)}
                   className="rounded-lg p-2 text-slate-400 hover:bg-white/10 hover:text-slate-100"
@@ -341,7 +429,7 @@ export function OwnerShellLayout() {
               </div>
               <SidebarNav sections={sectionsWithBadges} onNavigate={() => setMobileOpen(false)} />
               <div className="shrink-0 border-t border-white/10 p-4">
-                <OwnerLogoutButton onDone={() => setMobileOpen(false)} />
+                {preview ? <PreviewLogin /> : <OwnerLogoutButton onDone={() => setMobileOpen(false)} />}
               </div>
             </motion.aside>
           </>
@@ -364,51 +452,18 @@ export function OwnerShellLayout() {
             </div>
             <div className="flex shrink-0 items-center gap-2 sm:gap-3">
               <OwnerThemeToggle />
-              <OwnerNotificationBell />
-              <div className="hidden max-w-[180px] text-right md:block">
-                {properties.data && properties.data.length > 1 && !effectiveIsSubOwner ? (
-                  <select
-                    value={selectedPropertyId ?? activeProperty?.propertyId ?? ''}
-                    onChange={(e) => setSelectedProperty(e.target.value, rememberProperty)}
-                    className="max-w-full truncate rounded-lg border border-line bg-surface px-2 py-1 text-sm font-semibold text-ink"
-                  >
-                    {properties.data.map((p) => (
-                      <option key={p.propertyId} value={p.propertyId}>
-                        {p.propertyName}
-                      </option>
-                    ))}
-                  </select>
-                ) : (
-                  <p className="truncate text-sm font-semibold text-ink">{propertyLabel}</p>
-                )}
-                <p className="truncate text-xs text-ink-muted">{email ?? me.data?.email ?? 'Signed in'}</p>
-              </div>
-              <motion.div
-                whileHover={{ scale: 1.05 }}
-                className="hidden h-10 w-10 shrink-0 rounded-full bg-gradient-to-br from-brand to-teal-400 ring-2 ring-surface shadow-md sm:block"
-              />
+              {account}
             </div>
           </div>
         </header>
 
         <main className="dashboard-main-pad scroll-container flex-1 overflow-y-auto overflow-x-hidden">
-          <AnimatedOutlet />
+          {children}
         </main>
 
         <OwnerMobileNav onOpenMenu={() => setMobileOpen(true)} navAccess={effectiveNavAccess} isSubOwner={effectiveIsSubOwner} />
       </div>
 
-      <PropertySelectModal
-        open={propertyModalOpen}
-        properties={(properties.data ?? []).map((p) => ({
-          propertyId: p.propertyId,
-          propertyName: p.propertyName,
-        }))}
-        onConfirm={(propertyId, remember) => {
-          setSelectedProperty(propertyId, remember);
-          setPropertyModalOpen(false);
-        }}
-      />
     </div>
   );
 }

@@ -55,6 +55,7 @@ writeFileSync(
         postinstall: 'npx prisma generate',
       },
       engines: { node: '>=20' },
+      overrides: JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8')).overrides,
       dependencies: {
         ...(backendPkg.dependencies ?? {}),
         prisma: backendPkg.devDependencies?.prisma ?? '^6.19.0',

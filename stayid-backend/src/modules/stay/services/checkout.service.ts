@@ -1,3 +1,4 @@
+import { lockCurrentStay, lockStayPayments } from '../checkout-transition';
 import {
   BadRequestException,
   ForbiddenException,
@@ -46,71 +47,73 @@ export class CheckoutService {
     ownerId: string | undefined,
     actorAuthUserId?: string,
   ) {
-    const stay = await this.prisma.stay.findUnique({
-      where: { stayId },
-      include: {
-        property: {
-          select: {
-            ownerId: true,
-            propertyName: true,
-            owner: { include: { settings: true } },
+    const { stay, updated } = await this.prisma.$transaction(async (tx) => {
+      await lockCurrentStay(tx, stayId);
+      await lockStayPayments(tx, stayId);
+      const stay = await tx.stay.findUnique({
+        where: { stayId },
+        include: {
+          property: {
+            select: {
+              ownerId: true,
+              propertyName: true,
+              owner: { include: { settings: true } },
+            },
           },
+          ownerFeedback: true,
+          payments: true,
+          deposit: true,
         },
-        ownerFeedback: true,
-        payments: true,
-        deposit: true,
-      },
-    });
-    if (!stay) throw new NotFoundException('Stay not found');
-    if (ownerId && stay.property.ownerId !== ownerId) {
-      throw new ForbiddenException('Cannot complete checkout for this stay');
-    }
-    if (stay.ownerFeedback) {
-      throw new BadRequestException('Feedback was already submitted for this stay');
-    }
-    if (!['ACTIVE', 'CHECKOUT_PENDING'].includes(stay.status)) {
-      throw new BadRequestException('Stay is not eligible for checkout');
-    }
+      });
+      if (!stay) throw new NotFoundException('Stay not found');
+      if (ownerId && stay.property.ownerId !== ownerId) {
+        throw new ForbiddenException('Cannot complete checkout for this stay');
+      }
+      if (stay.ownerFeedback) {
+        throw new BadRequestException('Feedback was already submitted for this stay');
+      }
+      if (!['ACTIVE', 'CHECKOUT_PENDING'].includes(stay.status)) {
+        throw new BadRequestException('Stay is not eligible for checkout');
+      }
 
-    const completedAt = dto.checkout_at ? new Date(dto.checkout_at) : new Date();
-    if (Number.isNaN(completedAt.getTime())) {
-      throw new BadRequestException('Invalid check-out date and time');
-    }
-    const now = new Date();
-    if (completedAt.getTime() > now.getTime() + 60_000) {
-      throw new BadRequestException('Check-out time cannot be in the future');
-    }
-    if (completedAt.getTime() < stay.checkinAt.getTime()) {
-      throw new BadRequestException('Check-out time cannot be before check-in');
-    }
+      const completedAt = dto.checkout_at ? new Date(dto.checkout_at) : new Date();
+      if (Number.isNaN(completedAt.getTime())) {
+        throw new BadRequestException('Invalid check-out date and time');
+      }
+      const now = new Date();
+      if (completedAt.getTime() > now.getTime() + 60_000) {
+        throw new BadRequestException('Check-out time cannot be in the future');
+      }
+      if (completedAt.getTime() < stay.checkinAt.getTime()) {
+        throw new BadRequestException('Check-out time cannot be before check-in');
+      }
 
-    const notes = dto.notes?.trim() || undefined;
+      const notes = dto.notes?.trim() || undefined;
 
-    const policy = defaultOwnerBillingPolicy(stay.property.owner.settings);
-    const deposit = stay.deposit
-      ? {
-          amount: Number(stay.deposit.amount),
-          deductions: Number(stay.deposit.deductions),
-          status: stay.deposit.status,
-        }
-      : null;
-    const settlement = computeCheckoutSettlement({
-      checkoutAt: completedAt,
-      payments: stay.payments.map((p) => ({
-        paymentId: p.paymentId,
-        paymentType: p.paymentType,
-        amount: p.amount,
-        paidAmount: p.paidAmount,
-        status: p.status,
-        dueAt: p.dueAt,
-      })),
-      deposit,
-      policy,
-      depositDeductionsOverride: dto.deposit_deductions,
-    });
-    const waiveIds = paymentIdsToWaiveOnComplete(settlement);
+      const policy = defaultOwnerBillingPolicy(stay.property.owner.settings);
+      const deposit = stay.deposit
+        ? {
+            amount: Number(stay.deposit.amount),
+            deductions: Number(stay.deposit.deductions),
+            status: stay.deposit.status,
+          }
+        : null;
+      const settlement = computeCheckoutSettlement({
+        checkoutAt: completedAt,
+        payments: stay.payments.map((p) => ({
+          paymentId: p.paymentId,
+          paymentType: p.paymentType,
+          amount: p.amount,
+          paidAmount: p.paidAmount,
+          status: p.status,
+          dueAt: p.dueAt,
+        })),
+        deposit,
+        policy,
+        depositDeductionsOverride: dto.deposit_deductions,
+      });
+      const waiveIds = paymentIdsToWaiveOnComplete(settlement);
 
-    const updated = await this.prisma.$transaction(async (tx) => {
       await tx.stayOwnerFeedback.create({
         data: {
           stayId,
@@ -135,7 +138,8 @@ export class CheckoutService {
         });
       }
 
-      return this.repo.completeCheckout(stayId, { completedAt, notes }, tx);
+      const updated = await this.repo.completeCheckout(stayId, { completedAt, notes }, tx);
+      return { stay, updated };
     });
 
     await this.audit.log({

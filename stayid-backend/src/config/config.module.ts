@@ -27,7 +27,7 @@ const rootEnv = resolveRootEnvFile();
     ConfigModule.forRoot({
       isGlobal: true,
       envFilePath: rootEnv ? [rootEnv] : undefined,
-      ignoreEnvFile: !rootEnv,
+      ignoreEnvFile: !rootEnv || process.env.NODE_ENV === 'production',
     }),
   ],
   exports: [ConfigModule],

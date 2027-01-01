@@ -163,12 +163,20 @@ async function seedAdminAccount(adminRoleId: string) {
     return;
   }
 
+  const production = process.env.NODE_ENV === 'production';
+  if (production && adminPassword.length < 20) throw new Error('Use a strong one-time admin password of at least 20 characters');
+  if (production && await prisma.usersAuth.findUnique({ where: { email: adminEmail } })) {
+    console.log('Existing production account left unchanged.');
+    return;
+  }
   const adminHash = await bcrypt.hash(adminPassword, 12);
-  const adminAuth = await prisma.usersAuth.upsert({
-    where: { email: adminEmail },
-    create: { email: adminEmail, passwordHash: adminHash, isActive: true },
-    update: { passwordHash: adminHash, isActive: true },
-  });
+  const adminAuth = production
+    ? await prisma.usersAuth.create({ data: { email: adminEmail, passwordHash: adminHash, isActive: true } })
+    : await prisma.usersAuth.upsert({
+        where: { email: adminEmail },
+        create: { email: adminEmail, passwordHash: adminHash, isActive: true },
+        update: { passwordHash: adminHash, isActive: true },
+      });
 
   const adminUserRole = await prisma.userRole.findFirst({
     where: { authUserId: adminAuth.authUserId, roleId: adminRoleId },
@@ -249,6 +257,7 @@ async function seedDemoOwner(ownerRoleId: string) {
 }
 
 function shouldSeedDemoOwner(): boolean {
+  if (process.env.NODE_ENV === 'production') return false;
   if (process.env.SEED_DEMO_ACCOUNTS === 'true') return true;
   if (process.env.SEED_DEMO_ACCOUNTS === 'false') return false;
   return process.env.NODE_ENV !== 'production';

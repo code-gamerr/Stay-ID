@@ -32,8 +32,12 @@ if (!cmd) {
 }
 
 const envFile = rootEnvPath();
-const fileEnv = loadRootEnv(envFile);
-if (!Object.keys(fileEnv).length) {
+const explicitProduction = cmdArgs.slice(0, sep).includes('--production');
+const production = explicitProduction || process.env.NODE_ENV === 'production';
+const fileEnv = production
+  ? (explicitProduction ? loadRootEnv(resolve(root, '.env.production')) : {})
+  : loadRootEnv(envFile);
+if (!production && !Object.keys(fileEnv).length) {
   console.warn(`[with-root-env] No ${envFile} found — using process env only`);
 }
 
@@ -41,7 +45,7 @@ const r = spawnSync(cmd, args, {
   cwd,
   stdio: 'inherit',
   shell: process.platform === 'win32',
-  env: { ...process.env, ...fileEnv },
+  env: { ...fileEnv, ...process.env, ...(production && { NODE_ENV: 'production' }) },
 });
 
 process.exit(r.status ?? 1);
